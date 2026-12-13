@@ -43,6 +43,18 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      afterNavLinks: ['@/components/admin/R2NavLink#R2NavLink'],
+      views: {
+        r2Files: {
+          Component: '@/components/admin/R2FileManagerView#R2FileManagerView',
+          path: '/r2-files',
+          meta: {
+            title: 'Quản lý Tệp R2',
+          },
+        },
+      },
+    },
   },
   collections: [Users, Media, Documents, Experiences, Projects, R2FileMeta],
   globals: [Hero, SiteSettings, CV],
