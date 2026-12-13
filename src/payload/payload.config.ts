@@ -1,0 +1,88 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mongooseAdapter } from '@payloadcms/db-mongodb';
+import { lexicalEditor } from '@payloadcms/richtext-lexical';
+import { s3Storage } from '@payloadcms/storage-s3';
+import { buildConfig } from 'payload';
+import sharp from 'sharp';
+
+import { buildR2PublicUrl, getR2Config, isR2Configured } from '../lib/r2';
+import { Documents } from './collections/Documents';
+import { Experiences } from './collections/Experiences';
+import { Media } from './collections/Media';
+import { Projects } from './collections/Projects';
+import { R2FileMeta } from './collections/R2FileMeta';
+import { Users } from './collections/Users';
+import { CV } from './globals/CV';
+import { Hero } from './globals/Hero';
+import { SiteSettings } from './globals/SiteSettings';
+
+const filename = fileURLToPath(import.meta.url);
+const dirname = path.dirname(filename);
+
+const r2Config = getR2Config();
+const r2Enabled = isR2Configured();
+
+function makeR2FileURL(defaultPrefix: string) {
+  return ({
+    filename: file,
+    prefix,
+  }: {
+    filename: string;
+    prefix?: string;
+  }) => {
+    const cleanPrefix = (prefix ?? defaultPrefix).replace(/^\/+|\/+$/g, '');
+    const key = cleanPrefix ? `${cleanPrefix}/${file}` : file;
+    return buildR2PublicUrl(key);
+  };
+}
+
+export default buildConfig({
+  admin: {
+    user: Users.slug,
+    importMap: {
+      baseDir: path.resolve(dirname),
+    },
+  },
+  collections: [Users, Media, Documents, Experiences, Projects, R2FileMeta],
+  globals: [Hero, SiteSettings, CV],
+  editor: lexicalEditor(),
+  secret: process.env.PAYLOAD_SECRET || 'dev-placeholder-secret-change-in-env',
+  typescript: {
+    outputFile: path.resolve(dirname, 'payload-types.ts'),
+  },
+  db: mongooseAdapter({
+    url: process.env.DATABASE_URI || '',
+  }),
+  sharp,
+  plugins: [
+    s3Storage({
+      enabled: r2Enabled,
+      alwaysInsertFields: true,
+      bucket: r2Config.bucket || 'ta-portfolio-assets',
+      config: {
+        endpoint: r2Config.endpoint || 'https://example.r2.cloudflarestorage.com',
+        region: 'auto',
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: r2Config.accessKeyId || 'placeholder',
+          secretAccessKey: r2Config.secretAccessKey || 'placeholder',
+        },
+      },
+      collections: {
+        media: {
+          prefix: 'media',
+          disableLocalStorage: true,
+          disablePayloadAccessControl: true,
+          generateFileURL: makeR2FileURL('media'),
+        },
+        documents: {
+          prefix: 'documents',
+          disableLocalStorage: true,
+          disablePayloadAccessControl: true,
+          generateFileURL: makeR2FileURL('documents'),
+        },
+      },
+    }),
+  ],
+});

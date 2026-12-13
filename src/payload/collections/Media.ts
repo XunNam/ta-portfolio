@@ -1,0 +1,55 @@
+import type { CollectionConfig } from 'payload';
+
+const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB tối ưu cho Vercel Serverless
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+
+export const Media: CollectionConfig = {
+  slug: 'media',
+  access: {
+    read: () => true,
+  },
+  admin: {
+    useAsTitle: 'alt',
+  },
+  labels: {
+    singular: 'Hình ảnh (R2)',
+    plural: 'Hình ảnh (R2)',
+  },
+  upload: {
+    disableLocalStorage: true,
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
+  },
+  hooks: {
+    beforeValidate: [
+      ({ data, req }) => {
+        const file = req?.file;
+        if (file) {
+          if (file.mimetype && !ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
+            throw new Error(
+              'Chỉ hỗ trợ tệp hình ảnh định dạng JPEG, PNG, WebP hoặc AVIF.',
+            );
+          }
+          if (typeof file.size === 'number' && file.size > MAX_IMAGE_SIZE_BYTES) {
+            throw new Error(
+              'Dung lượng ảnh vượt quá giới hạn 4MB (khuyến nghị tối ưu cho Vercel Serverless).',
+            );
+          }
+        }
+        return data;
+      },
+    ],
+  },
+  fields: [
+    {
+      name: 'alt',
+      label: 'Mô tả thay thế (Alt text)',
+      type: 'text',
+      required: true,
+    },
+  ],
+};
