@@ -18,8 +18,8 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
   useEffect(() => {
     setStatus('loading');
     const img = imgRef.current;
-    if (img && img.complete) {
-      setStatus(img.naturalWidth > 0 ? 'loaded' : 'error');
+    if (img && img.complete && img.naturalWidth > 0) {
+      setStatus('loaded');
     }
   }, [cleanId]);
 
@@ -45,7 +45,7 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
         </div>
 
         {status === 'error' ? (
-          <div className="rounded-[10px] border border-[var(--status-error)]/40 bg-[var(--bg-surface-elevated)] p-4 space-y-2">
+          <div className="w-full max-w-[480px] mx-auto rounded-[10px] border border-[var(--status-error)]/40 bg-[var(--bg-surface-elevated)] p-4 space-y-2">
             <p className="text-[14px] leading-relaxed text-[var(--status-error)] font-medium">
               Không thể tải thẻ Spotify Stats vào lúc này.
             </p>
@@ -65,12 +65,14 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Xem thống kê Spotify trên spotifystats.com (mở tab mới)"
-            className="block relative w-full max-w-[480px] rounded-[10px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] transition-colors"
+            className={`block relative w-full max-w-[480px] mx-auto min-h-[84px] rounded-[10px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] transition-colors ${
+              status === 'loading' ? 'aspect-[480/104]' : ''
+            }`.trim()}
           >
             {status === 'loading' && (
               <div
                 aria-hidden="true"
-                className="w-full aspect-[480/104] bg-[var(--bg-subtle)] animate-pulse"
+                className="absolute inset-0 bg-[var(--bg-subtle)] animate-pulse"
               />
             )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -78,14 +80,11 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
               ref={imgRef}
               src={badgeSvgUrl}
               alt="Thẻ trạng thái nghe nhạc Spotify cá nhân"
-              loading="lazy"
               onLoad={() => setStatus('loaded')}
               onError={() => setStatus('error')}
-              className={
-                status === 'loaded'
-                  ? 'block w-full max-w-[480px] h-auto'
-                  : 'sr-only'
-              }
+              className={`block w-full h-auto transition-opacity duration-200 ${
+                status === 'loaded' ? 'opacity-100' : 'opacity-0'
+              }`}
             />
           </a>
         )}
