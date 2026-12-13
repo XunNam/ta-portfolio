@@ -21,10 +21,13 @@ export const Hero: GlobalConfig = {
     {
       name: 'headline',
       label: 'Tiêu đề chính (H1)',
-      type: 'text',
+      type: 'textarea',
       required: true,
       defaultValue:
         'Kỹ sư Phần mềm kiến tạo sản phẩm web xúc giác với tốc độ tăng cường bởi AI.',
+      admin: {
+        description: 'Nhấn Enter để xuống dòng khi hiển thị trên trang chủ.',
+      },
     },
     {
       name: 'subheadline',

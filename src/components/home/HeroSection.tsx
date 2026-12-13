@@ -42,7 +42,7 @@ export function HeroSection({ hero, githubUrl }: HeroSectionProps) {
           <div className="space-y-4">
             <h1
               id="hero-headline"
-              className="font-display font-bold text-[32px] md:text-[48px] leading-[1.18] md:leading-[1.12] tracking-[-0.025em] text-[var(--text-primary)]"
+              className="font-display font-bold text-[32px] md:text-[48px] leading-[1.18] md:leading-[1.12] tracking-[-0.025em] text-[var(--text-primary)] whitespace-pre-line"
             >
               {hero.headline}
             </h1>
