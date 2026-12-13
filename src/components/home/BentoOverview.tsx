@@ -52,7 +52,7 @@ export function BentoOverview({ siteSettings, hero }: BentoOverviewProps) {
 
       <div className="space-y-4">
         {/* Hàng 1: Giới thiệu & Quy trình AI (trái) + Ảnh đại diện & Ghi chú cá nhân (phải) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <BentoCard
             headerLeft="GIỚI THIỆU · QUY TRÌNH AI"
             headerRight="01"
@@ -102,8 +102,8 @@ export function BentoOverview({ siteSettings, hero }: BentoOverviewProps) {
               headerLeft="HỒ SƠ · GÓC CÁ NHÂN"
               headerRight="00"
               accentDotColor="secondary"
-              className="lg:col-span-5 hover:border-[var(--border-strong)]"
-              bodyClassName="gap-4 justify-between"
+              className="lg:col-span-5 self-start hover:border-[var(--border-strong)]"
+              bodyClassName="gap-4"
             >
               {hasAvatar && hero.avatar && <HeroAvatar avatar={hero.avatar} />}
 
