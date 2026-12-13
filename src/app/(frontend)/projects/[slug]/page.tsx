@@ -28,6 +28,22 @@ export async function generateMetadata({
   return {
     title: `${project.title} | T.Anh // Dev`,
     description: project.summary,
+    openGraph: {
+      title: `${project.title} | T.Anh // Dev`,
+      description: project.summary,
+      type: 'article',
+      locale: 'vi_VN',
+      ...(project.coverImage?.url
+        ? {
+            images: [
+              {
+                url: project.coverImage.url,
+                alt: project.coverImage.alt || project.title,
+              },
+            ],
+          }
+        : {}),
+    },
   };
 }
 

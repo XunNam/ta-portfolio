@@ -1,17 +1,52 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { BentoOverview } from '@/components/home/BentoOverview';
 import { HeroSection } from '@/components/home/HeroSection';
 import { ProjectsSection } from '@/components/home/ProjectsSection';
 import { TimelineSection } from '@/components/home/TimelineSection';
+import { Reveal } from '@/components/ui/MotionPrimitives';
 import {
   getHeroData,
   getPublishedExperiences,
   getPublishedProjects,
   getSiteSettings,
 } from '@/lib/cms';
+import { getSiteUrl } from '@/lib/site-url';
 import type { HeroGlobal, SiteSettingsGlobal } from '@/types/portfolio';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [heroData, siteSettings] = await Promise.all([
+    getHeroData(),
+    getSiteSettings(),
+  ]);
+
+  const brandName = siteSettings?.brandName?.trim() || 'T.Anh // Dev';
+  const roleTitle =
+    siteSettings?.roleTitle?.trim() ||
+    'Kỹ sư Phần mềm & Lập trình Frontend Ứng dụng AI';
+  const title = `${brandName} — ${roleTitle}`;
+  const description =
+    siteSettings?.seoDefaultDescription?.trim() ||
+    heroData?.subheadline?.trim() ||
+    'Portfolio cá nhân của Bùi Thế Anh theo phong cách Swiss Editorial & Tactile Bento.';
+  const siteUrl = getSiteUrl();
+  const avatarUrl = heroData?.avatar?.url;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: siteUrl,
+      type: 'website',
+      locale: 'vi_VN',
+      ...(avatarUrl ? { images: [{ url: avatarUrl, alt: heroData?.avatar?.alt || brandName }] } : {}),
+    },
+  };
+}
 
 const FALLBACK_HERO: HeroGlobal = {
   availabilityText: 'Sẵn sàng thực tập · Frontend & Kỹ thuật Ứng dụng AI',
@@ -68,16 +103,24 @@ export default async function HomePage() {
 
   return (
     <div className="pb-12">
-      <HeroSection hero={hero} githubUrl={githubUrl} />
+      <Reveal delay={0}>
+        <HeroSection hero={hero} githubUrl={githubUrl} />
+      </Reveal>
 
-      <BentoOverview siteSettings={siteSettings} />
+      <Reveal delay={0.04}>
+        <BentoOverview siteSettings={siteSettings} />
+      </Reveal>
 
-      <TimelineSection experiences={experiences} />
+      <Reveal delay={0.06}>
+        <TimelineSection experiences={experiences} />
+      </Reveal>
 
-      <ProjectsSection
-        projects={projects}
-        sectionIndex={projectSectionIndex}
-      />
+      <Reveal delay={0.08}>
+        <ProjectsSection
+          projects={projects}
+          sectionIndex={projectSectionIndex}
+        />
+      </Reveal>
     </div>
   );
 }

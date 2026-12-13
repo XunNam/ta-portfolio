@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Moon, Sun } from 'lucide-react';
 
 export const THEME_STORAGE_KEY = 'portfolio-theme';
@@ -35,12 +36,13 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối';
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={toggleTheme}
+      whileTap={{ scale: 0.96 }}
       aria-label={ariaLabel}
       title={ariaLabel}
-      className={`inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3 py-2 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono text-[12px] font-medium tracking-[0.02em] transition-all duration-150 hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] active:scale-[0.98] cursor-pointer ${className}`.trim()}
+      className={`inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-3 py-2 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono text-[12px] font-medium tracking-[0.02em] transition-colors duration-150 hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] cursor-pointer ${className}`.trim()}
     >
       {mounted ? (
         theme === 'dark' ? (
@@ -54,6 +56,6 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       <span className="hidden sm:inline uppercase">
         {mounted ? label : 'Giao diện'}
       </span>
-    </button>
+    </motion.button>
   );
 }
