@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #F4EDD8;
+  --bg-surface: #FAF6EA;
+  --bg-surface-elevated: #FFFDF6;
+  --bg-subtle: #EAE1C6;
+
+  --text-primary: #1C1917;
+  --text-secondary: #575148;
+  --text-muted: #7C7468;
+
+  --border-hairline: #DDD3B8;
+  --border-strong: #BCAE8E;
+
+  --accent-primary: #C44D2D;
+  --accent-primary-hover: #A83E21;
+  --accent-primary-fg: #FFFDF6;
+
+  --accent-secondary: #2D5A45;
+  --accent-secondary-soft: #E1ECE5;
+
+  --status-error: #B42318;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+}
+
+.dark {
+  --bg-canvas: #171513;
+  --bg-surface: #211E1B;
+  --bg-surface-elevated: #2A2622;
+  --bg-subtle: #2E2A25;
+
+  --text-primary: #EFE7D3;
+  --text-secondary: #B5AC9B;
+  --text-muted: #857D70;
+
+  --border-hairline: #35302A;
+  --border-strong: #4E473E;
+
+  --accent-primary: #E26D4C;
+  --accent-primary-hover: #EE8264;
+  --accent-primary-fg: #171513;
+
+  --accent-secondary: #5BA382;
+  --accent-secondary-soft: #1E332A;
+
+  --status-error: #F97066;
+}
+
+@theme inline {
+  --font-display: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-subtle: var(--bg-subtle);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+
+  --color-hairline: var(--border-hairline);
+  --color-hairline-strong: var(--border-strong);
+
+  --color-terracotta: var(--accent-primary);
+  --color-terracotta-hover: var(--accent-primary-hover);
+  --color-terracotta-fg: var(--accent-primary-fg);
+
+  --color-forest: var(--accent-secondary);
+  --color-forest-soft: var(--accent-secondary-soft);
+
+  --color-error: var(--status-error);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.tactile-shadow {
+  box-shadow: 0 2px 0 var(--border-hairline);
+}

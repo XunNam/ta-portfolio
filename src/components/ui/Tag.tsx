@@ -1,0 +1,34 @@
+import React from 'react';
+
+export type TagVariant = 'neutral' | 'accent-ai' | 'status-dot';
+
+export interface TagProps {
+  variant?: TagVariant;
+  children: React.ReactNode;
+  className?: string;
+}
+
+const VARIANT_CLASSES: Record<TagVariant, string> = {
+  neutral:
+    'px-2.5 py-1 rounded-[6px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)]',
+  'accent-ai':
+    'px-2.5 py-1 rounded-[6px] bg-[var(--accent-secondary-soft)] border border-[var(--border-hairline)] text-[var(--accent-secondary)]',
+  'status-dot':
+    'px-3 py-1.5 rounded-full bg-[var(--accent-secondary-soft)] border border-[var(--border-hairline)] text-[var(--accent-secondary)]',
+};
+
+export function Tag({ variant = 'neutral', children, className = '' }: TagProps) {
+  return (
+    <span
+      className={`inline-flex items-center gap-2 font-mono text-[12px] font-medium tracking-[0.02em] leading-none ${VARIANT_CLASSES[variant]} ${className}`.trim()}
+    >
+      {variant === 'status-dot' && (
+        <span
+          aria-hidden="true"
+          className="w-2 h-2 rounded-full bg-[var(--accent-secondary)] shrink-0"
+        />
+      )}
+      <span>{children}</span>
+    </span>
+  );
+}
