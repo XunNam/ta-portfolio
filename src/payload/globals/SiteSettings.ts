@@ -51,14 +51,20 @@ export const SiteSettings: GlobalConfig = {
         {
           name: 'stepIndex',
           label: 'Số thứ tự (VD: 01)',
-          type: 'text',
-          required: true,
+          type: 'richText',
+          required: false,
+          hooks: {
+            afterRead: [ensureLexicalAfterRead],
+          },
         },
         {
           name: 'title',
           label: 'Tên bước',
-          type: 'text',
+          type: 'richText',
           required: true,
+          hooks: {
+            afterRead: [ensureLexicalAfterRead],
+          },
         },
         {
           name: 'description',

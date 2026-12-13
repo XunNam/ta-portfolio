@@ -88,8 +88,8 @@ export interface SiteSettingsGlobal {
   aboutTitle: string;
   aboutSummary: RichTextValue;
   aiWorkflowSteps: Array<{
-    stepIndex: string;
-    title: string;
+    stepIndex: RichTextValue;
+    title: RichTextValue;
     description: RichTextValue;
   }>;
   coreTechStack: string[];

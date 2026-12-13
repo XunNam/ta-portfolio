@@ -69,22 +69,22 @@ async function runSeed() {
         ),
         aiWorkflowSteps: [
           {
-            stepIndex: '01',
-            title: 'Phân tích & Thiết kế Spec',
+            stepIndex: plainTextToLexical('01'),
+            title: plainTextToLexical('Phân tích & Thiết kế Spec'),
             description: plainTextToLexical(
               'Xác định rõ SRS, luồng dữ liệu và hệ thống Design Tokens (màu sắc, typography, spacing) trước khi bắt đầu code.',
             ),
           },
           {
-            stepIndex: '02',
-            title: 'Tạo mẫu & Điều phối AI Agents',
+            stepIndex: plainTextToLexical('02'),
+            title: plainTextToLexical('Tạo mẫu & Điều phối AI Agents'),
             description: plainTextToLexical(
               'Sử dụng OpenArtifact, Figma Bridge và Codex để dựng nhanh prototype có tính thẩm mỹ cao và kiểm chứng từng component.',
             ),
           },
           {
-            stepIndex: '03',
-            title: 'Hoàn thiện Production & Tối ưu',
+            stepIndex: plainTextToLexical('03'),
+            title: plainTextToLexical('Hoàn thiện Production & Tối ưu'),
             description: plainTextToLexical(
               'Tích hợp CMS, kiểm tra TypeScript strict, tối ưu Responsive, hiệu năng Core Web Vitals và độ tương phản WCAG AA.',
             ),

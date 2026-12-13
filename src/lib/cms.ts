@@ -12,7 +12,7 @@ import type {
   SiteSettingsGlobal,
   SocialLinkItem,
 } from '@/types/portfolio';
-import { isLexicalState } from '@/payload/utils/richText';
+import { hasRichTextContent, isLexicalState } from '@/payload/utils/richText';
 
 async function getSafePayload(): Promise<Payload | null> {
   try {
@@ -169,12 +169,19 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
         if (!item || typeof item !== 'object') return null;
         const step = item as Record<string, unknown>;
         return {
-          stepIndex: asString(step.stepIndex),
-          title: asString(step.title),
+          stepIndex: asRichText(step.stepIndex),
+          title: asRichText(step.title),
           description: asRichText(step.description) ?? '',
         };
       })
-      .filter((item): item is NonNullable<typeof item> => Boolean(item && item.title));
+      .filter((item): item is NonNullable<typeof item> =>
+        Boolean(
+          item &&
+            (hasRichTextContent(item.title) ||
+              hasRichTextContent(item.stepIndex) ||
+              hasRichTextContent(item.description)),
+        ),
+      );
 
     const validPlatforms = new Set(['github', 'linkedin', 'x', 'facebook', 'website']);
     const rawSocials = Array.isArray(doc?.socialLinks) ? doc.socialLinks : [];
