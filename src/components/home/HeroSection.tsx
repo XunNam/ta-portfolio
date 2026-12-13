@@ -47,10 +47,11 @@ export function HeroSection({ hero, githubUrl }: HeroSectionProps) {
             >
               {hero.headline}
             </h1>
-            {hero.subheadline && (
-              <p className="text-[16px] md:text-[18px] leading-[1.6] text-[var(--text-secondary)] max-w-[65ch]">
-                {hero.subheadline}
-              </p>
+            {hasRichTextContent(hero.subheadline) && (
+              <RichTextContent
+                content={hero.subheadline}
+                className="text-[16px] md:text-[18px] leading-[1.6] text-[var(--text-secondary)] max-w-[65ch]"
+              />
             )}
           </div>
 

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProjectCaseStudy } from '@/components/projects/ProjectCaseStudy';
 import { getProjectBySlug, getPublishedProjects } from '@/lib/cms';
+import { richTextToPlainText } from '@/payload/utils/richText';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,12 +26,14 @@ export async function generateMetadata({
     };
   }
 
+  const summaryText = richTextToPlainText(project.summary);
+
   return {
     title: `${project.title} | T.Anh // Dev`,
-    description: project.summary,
+    description: summaryText,
     openGraph: {
       title: `${project.title} | T.Anh // Dev`,
-      description: project.summary,
+      description: summaryText,
       type: 'article',
       locale: 'vi_VN',
       ...(project.coverImage?.url

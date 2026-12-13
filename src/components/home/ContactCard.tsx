@@ -4,13 +4,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Mail, MapPin } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { Button } from '@/components/ui/Button';
+import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Toast } from '@/components/ui/Toast';
-import type { SocialLinkItem } from '@/types/portfolio';
+import { hasRichTextContent } from '@/payload/utils/richText';
+import type { RichTextValue, SocialLinkItem } from '@/types/portfolio';
 
 export interface ContactCardProps {
   email?: string;
   locationText?: string;
-  availabilityNote?: string;
+  availabilityNote?: RichTextValue;
   socialLinks?: SocialLinkItem[];
   className?: string;
 }
@@ -24,7 +26,7 @@ export function ContactCard({
 }: ContactCardProps) {
   const cleanEmail = email?.trim() ?? '';
   const cleanLocation = locationText?.trim() ?? '';
-  const cleanAvailability = availabilityNote?.trim() ?? '';
+  const hasAvailabilityNote = hasRichTextContent(availabilityNote);
   const validSocials = socialLinks.filter((item) => item?.url?.trim());
 
   const [copied, setCopied] = useState(false);
@@ -109,10 +111,11 @@ export function ContactCard({
             <h3 className="font-display font-semibold text-[18px] md:text-[20px] leading-[1.3] text-[var(--text-primary)]">
               Trao đổi công việc &amp; Hợp tác
             </h3>
-            {cleanAvailability && (
-              <p className="text-[15px] leading-[1.6] text-[var(--text-secondary)]">
-                {cleanAvailability}
-              </p>
+            {hasAvailabilityNote && (
+              <RichTextContent
+                content={availabilityNote}
+                className="text-[15px] leading-[1.6] text-[var(--text-secondary)]"
+              />
             )}
           </div>
 

@@ -109,10 +109,11 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'availabilityNote',
       label: 'Ghi chú sẵn sàng hợp tác',
-      type: 'textarea',
-      required: true,
-      defaultValue:
-        'Sẵn sàng trao đổi về cơ hội thực tập Frontend / Software Engineer hoặc dự án sản phẩm web.',
+      type: 'richText',
+      required: false,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'socialLinks',

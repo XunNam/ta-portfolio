@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { Tag } from '@/components/ui/Tag';
+import { richTextToPlainText } from '@/payload/utils/richText';
 import type { Project } from '@/types/portfolio';
 import { ProjectThumbnail } from './ProjectThumbnail';
 
@@ -79,7 +80,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
             {project.title}
           </h3>
           <p className="text-[15px] leading-[1.6] text-[var(--text-secondary)] line-clamp-2">
-            {project.summary}
+            {richTextToPlainText(project.summary)}
           </p>
         </div>
 

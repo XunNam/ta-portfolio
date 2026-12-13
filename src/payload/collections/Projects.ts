@@ -57,8 +57,11 @@ export const Projects: CollectionConfig = {
     {
       name: 'summary',
       label: 'Tóm tắt dự án',
-      type: 'textarea',
+      type: 'richText',
       required: true,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'status',

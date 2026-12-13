@@ -33,10 +33,11 @@ export const Hero: GlobalConfig = {
     {
       name: 'subheadline',
       label: 'Mô tả phụ (Subheadline)',
-      type: 'textarea',
-      required: true,
-      defaultValue:
-        'Kết hợp tư duy Design Engineering (Next.js, Tailwind CSS, Framer Motion) cùng quy trình AI để biến ý tưởng thành giao diện hoàn chỉnh, mượt mà và chuẩn xác.',
+      type: 'richText',
+      required: false,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'primaryCtaLabel',

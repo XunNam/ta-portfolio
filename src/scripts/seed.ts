@@ -33,8 +33,9 @@ async function runSeed() {
         availabilityText: 'Sẵn sàng thực tập · Frontend & Kỹ thuật Ứng dụng AI',
         headline:
           'Kỹ sư Phần mềm kiến tạo sản phẩm web xúc giác với tốc độ tăng cường bởi AI.',
-        subheadline:
+        subheadline: plainTextToLexical(
           'Kết hợp tư duy Design Engineering (Next.js, Tailwind CSS, Framer Motion) cùng quy trình AI để biến ý tưởng thành giao diện hoàn chỉnh, mượt mà và chuẩn xác.',
+        ),
         primaryCtaLabel: 'Hồ sơ GitHub',
         secondaryCtaLabel: 'Xem CV',
         tertiaryCtaLabel: 'Thông tin liên hệ',
@@ -102,8 +103,9 @@ async function runSeed() {
         spotifyBadgeId: 'c15237fc5206d23f570839d492859976a55763bb',
         contactEmail: 'bui.theanh@outlook.com',
         locationText: 'TP.HCM · Trực tiếp / Từ xa',
-        availabilityNote:
+        availabilityNote: plainTextToLexical(
           'Sẵn sàng trao đổi về cơ hội thực tập Frontend / Software Engineer hoặc dự án sản phẩm web.',
+        ),
         socialLinks: [
           {
             platform: 'github',
@@ -133,8 +135,9 @@ async function runSeed() {
       context: SEED_CONTEXT,
       data: {
         pageTitle: 'Hồ sơ năng lực (CV)',
-        pageSubtitle:
+        pageSubtitle: plainTextToLexical(
           'Xem trực tuyến hoặc tải về bản PDF mới nhất của Bùi Thế Anh — lưu trữ trực tiếp trên Cloudflare R2.',
+        ),
       },
     });
     console.log('[Seed] Đã khởi tạo Global: cv');
@@ -199,8 +202,9 @@ async function runSeed() {
       {
         slug: 'editorial-task-os',
         title: 'PaperOS — Không gian quản lý công việc tối giản',
-        summary:
+        summary: plainTextToLexical(
           'Ứng dụng quản lý công việc phong cách Swiss Editorial tối giản với phím tắt toàn cục và đồng bộ trạng thái tức thời.',
+        ),
         status: 'published' as const,
         featured: true,
         sortOrder: 1,
@@ -222,8 +226,9 @@ async function runSeed() {
       {
         slug: 'ai-ui-token-inspector',
         title: 'TokenCraft — Công cụ kiểm tra Design Token & Tương phản',
-        summary:
+        summary: plainTextToLexical(
           'Công cụ kiểm tra độ tương phản WCAG AA cho bảng màu Sáng/Tối và xuất trực tiếp biến CSS cho Tailwind v4.',
+        ),
         status: 'published' as const,
         featured: false,
         sortOrder: 2,

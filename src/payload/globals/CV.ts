@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
+import { ensureLexicalAfterRead } from '../utils/richText';
 
 export const CV: GlobalConfig = {
   slug: 'cv',
@@ -21,10 +22,11 @@ export const CV: GlobalConfig = {
     {
       name: 'pageSubtitle',
       label: 'Mô tả ngắn trang CV',
-      type: 'textarea',
+      type: 'richText',
       required: false,
-      defaultValue:
-        'Xem trực tuyến hoặc tải về bản PDF mới nhất của Bùi Thế Anh — lưu trữ trực tiếp trên Cloudflare R2.',
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'pdfDocument',

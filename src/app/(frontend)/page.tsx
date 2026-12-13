@@ -12,6 +12,7 @@ import {
   getSiteSettings,
 } from '@/lib/cms';
 import { getSiteUrl } from '@/lib/site-url';
+import { richTextToPlainText } from '@/payload/utils/richText';
 import type { HeroGlobal, SiteSettingsGlobal } from '@/types/portfolio';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = `${brandName} — ${roleTitle}`;
   const description =
     siteSettings?.seoDefaultDescription?.trim() ||
-    heroData?.subheadline?.trim() ||
+    richTextToPlainText(heroData?.subheadline) ||
     'Portfolio cá nhân của Bùi Thế Anh theo phong cách Swiss Editorial & Tactile Bento.';
   const siteUrl = getSiteUrl();
   const avatarUrl = heroData?.avatar?.url;

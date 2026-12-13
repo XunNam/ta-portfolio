@@ -8,8 +8,10 @@ import {
 } from '@/components/cv/PDFViewerFrame';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { Button } from '@/components/ui/Button';
+import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
 import { getCVData } from '@/lib/cms';
+import { hasRichTextContent, richTextToPlainText } from '@/payload/utils/richText';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${title} | T.Anh // Dev`,
     description:
-      cv?.pageSubtitle?.trim() ||
+      richTextToPlainText(cv?.pageSubtitle) ||
       'Xem trực tuyến và tải xuống bản CV PDF mới nhất của Bùi Thế Anh.',
   };
 }
@@ -29,7 +31,7 @@ export default async function CVPage() {
   const cvData = await getCVData();
 
   const pageTitle = cvData?.pageTitle?.trim() || 'Hồ sơ năng lực (CV)';
-  const pageSubtitle = cvData?.pageSubtitle?.trim() ?? '';
+  const hasSubtitle = hasRichTextContent(cvData?.pageSubtitle);
   const pdfDocument = cvData?.pdfDocument ?? null;
 
   return (
@@ -43,10 +45,11 @@ export default async function CVPage() {
           <h1 className="font-display font-bold text-[32px] md:text-[44px] leading-[1.15] tracking-[-0.025em] text-[var(--text-primary)]">
             {pageTitle}
           </h1>
-          {pageSubtitle && (
-            <p className="text-[16px] md:text-[18px] leading-[1.6] text-[var(--text-secondary)]">
-              {pageSubtitle}
-            </p>
+          {hasSubtitle && (
+            <RichTextContent
+              content={cvData?.pageSubtitle}
+              className="text-[16px] md:text-[18px] leading-[1.6] text-[var(--text-secondary)]"
+            />
           )}
         </div>
 

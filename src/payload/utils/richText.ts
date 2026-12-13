@@ -88,3 +88,34 @@ export function hasRichTextContent(value: RichTextValue): boolean {
   }
   return false;
 }
+
+function extractNodeText(node: LexicalNode | undefined): string {
+  if (!node) return '';
+  if (typeof node.text === 'string') {
+    return node.text;
+  }
+  if (node.type === 'linebreak') {
+    return ' ';
+  }
+  if (Array.isArray(node.children)) {
+    const childText = node.children.map((child) => extractNodeText(child)).join('');
+    const isBlock =
+      node.type === 'paragraph' ||
+      node.type === 'heading' ||
+      node.type === 'listitem' ||
+      node.type === 'quote';
+    return isBlock && childText ? `${childText} ` : childText;
+  }
+  return '';
+}
+
+export function richTextToPlainText(value: RichTextValue): string {
+  if (!value) return '';
+  if (typeof value === 'string') {
+    return value.replace(/\s+/g, ' ').trim();
+  }
+  if (isLexicalState(value)) {
+    return extractNodeText(value.root).replace(/\s+/g, ' ').trim();
+  }
+  return '';
+}

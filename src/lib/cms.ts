@@ -100,7 +100,7 @@ function normalizeProject(doc: Record<string, unknown>): Project {
     id: asString(doc.id || doc._id),
     slug: asString(doc.slug),
     title: asString(doc.title),
-    summary: asString(doc.summary),
+    summary: asRichText(doc.summary) ?? '',
     status: (doc.status === 'draft' ? 'draft' : 'published') as PublishStatus,
     featured: Boolean(doc.featured),
     sortOrder: typeof doc.sortOrder === 'number' ? doc.sortOrder : 0,
@@ -136,10 +136,9 @@ export async function getHeroData(): Promise<HeroGlobal | null> {
         doc?.headline,
         'Kỹ sư Phần mềm kiến tạo sản phẩm web xúc giác với tốc độ tăng cường bởi AI.',
       ),
-      subheadline: asString(
-        doc?.subheadline,
+      subheadline:
+        asRichText(doc?.subheadline) ??
         'Kết hợp tư duy Design Engineering (Next.js, Tailwind CSS, Framer Motion) cùng quy trình AI để biến ý tưởng thành giao diện hoàn chỉnh, mượt mà và chuẩn xác.',
-      ),
       primaryCtaLabel: asString(doc?.primaryCtaLabel, 'Hồ sơ GitHub'),
       secondaryCtaLabel: asString(doc?.secondaryCtaLabel, 'Xem CV'),
       tertiaryCtaLabel: asString(doc?.tertiaryCtaLabel, 'Thông tin liên hệ'),
@@ -207,7 +206,7 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
       spotifyBadgeId: asOptionalString(doc?.spotifyBadgeId),
       contactEmail: asString(doc?.contactEmail, 'bui.theanh@outlook.com'),
       locationText: asString(doc?.locationText, 'TP.HCM · Trực tiếp / Từ xa'),
-      availabilityNote: asString(doc?.availabilityNote),
+      availabilityNote: asRichText(doc?.availabilityNote) ?? '',
       socialLinks,
       seoDefaultDescription: asString(doc?.seoDefaultDescription),
     };
@@ -229,7 +228,7 @@ export async function getCVData(): Promise<CVGlobal | null> {
 
     return {
       pageTitle: asString(doc?.pageTitle, 'Hồ sơ năng lực (CV)'),
-      pageSubtitle: asOptionalString(doc?.pageSubtitle),
+      pageSubtitle: asRichText(doc?.pageSubtitle),
       pdfDocument: normalizeDocumentMedia(doc?.pdfDocument),
       updatedAt: asString(doc?.updatedAt, new Date().toISOString()),
     };

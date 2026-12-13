@@ -54,7 +54,7 @@ export interface DocumentMedia {
 export interface HeroGlobal {
   availabilityText?: string;
   headline: string;
-  subheadline: string;
+  subheadline: RichTextValue;
   primaryCtaLabel: string;
   secondaryCtaLabel: string;
   tertiaryCtaLabel: string;
@@ -96,14 +96,14 @@ export interface SiteSettingsGlobal {
   spotifyBadgeId?: string;
   contactEmail: string;
   locationText: string;
-  availabilityNote: string;
+  availabilityNote: RichTextValue;
   socialLinks: SocialLinkItem[];
   seoDefaultDescription: string;
 }
 
 export interface CVGlobal {
   pageTitle: string;
-  pageSubtitle?: string;
+  pageSubtitle?: RichTextValue;
   pdfDocument: DocumentMedia | null;
   updatedAt: string;
 }
@@ -129,7 +129,7 @@ export interface Project {
   id: string;
   slug: string;
   title: string;
-  summary: string;
+  summary: RichTextValue;
   status: PublishStatus;
   featured: boolean;
   sortOrder: number;

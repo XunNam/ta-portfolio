@@ -70,9 +70,12 @@ export function ProjectCaseStudy({
           <h1 className="font-display font-bold text-[30px] md:text-[44px] leading-[1.15] tracking-[-0.025em] text-[var(--text-primary)]">
             {project.title}
           </h1>
-          <p className="text-[16px] md:text-[18px] leading-[1.6] text-[var(--text-secondary)]">
-            {project.summary}
-          </p>
+          {hasRichTextContent(project.summary) && (
+            <RichTextContent
+              content={project.summary}
+              className="text-[16px] md:text-[18px] leading-[1.6] text-[var(--text-secondary)]"
+            />
+          )}
         </div>
 
         {(liveUrl || githubUrl) && (
