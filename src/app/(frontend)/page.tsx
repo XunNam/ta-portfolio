@@ -1,11 +1,12 @@
 import React from 'react';
 import { BentoOverview } from '@/components/home/BentoOverview';
 import { HeroSection } from '@/components/home/HeroSection';
+import { ProjectsSection } from '@/components/home/ProjectsSection';
 import { TimelineSection } from '@/components/home/TimelineSection';
-import { BentoCard } from '@/components/ui/BentoCard';
 import {
   getHeroData,
   getPublishedExperiences,
+  getPublishedProjects,
   getSiteSettings,
 } from '@/lib/cms';
 import type { HeroGlobal, SiteSettingsGlobal } from '@/types/portfolio';
@@ -50,10 +51,11 @@ const FALLBACK_SITE_SETTINGS: SiteSettingsGlobal = {
 };
 
 export default async function HomePage() {
-  const [heroData, siteSettingsData, experiences] = await Promise.all([
+  const [heroData, siteSettingsData, experiences, projects] = await Promise.all([
     getHeroData(),
     getSiteSettings(),
     getPublishedExperiences(),
+    getPublishedProjects(),
   ]);
 
   const hero = heroData ?? FALLBACK_HERO;
@@ -72,35 +74,10 @@ export default async function HomePage() {
 
       <TimelineSection experiences={experiences} />
 
-      {/* Mỏ neo Section Dự án (sẽ hoàn thiện đầy đủ ở Phase 04) */}
-      <section
-        id="projects"
-        aria-labelledby="projects-preview-heading"
-        className="max-w-[1200px] mx-auto px-4 md:px-6 pb-8 scroll-mt-24"
-      >
-        <BentoCard
-          headerLeft={`${projectSectionIndex} // DỰ ÁN TIÊU BIỂU`}
-          headerRight="PHASE 04"
-          accentDotColor="primary"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2
-                id="projects-preview-heading"
-                className="font-display font-semibold text-[18px] text-[var(--text-primary)]"
-              >
-                Không gian Dự án &amp; Case Study
-              </h2>
-              <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
-                Danh sách dự án nổi bật và trang chi tiết Case Study sẽ được kết nối hoàn chỉnh ở giai đoạn tiếp theo (Phase 04).
-              </p>
-            </div>
-            <span className="font-mono text-[12px] text-[var(--text-muted)] shrink-0">
-              Sắp ra mắt
-            </span>
-          </div>
-        </BentoCard>
-      </section>
+      <ProjectsSection
+        projects={projects}
+        sectionIndex={projectSectionIndex}
+      />
     </div>
   );
 }

@@ -279,9 +279,21 @@ export async function getPublishedProjects(): Promise<Project[]> {
       limit: 50,
     });
 
-    return result.docs.map((item) =>
+    const projects = result.docs.map((item) =>
       normalizeProject(item as unknown as Record<string, unknown>),
     );
+
+    return projects.sort((a, b) => {
+      if (a.featured !== b.featured) {
+        return a.featured ? -1 : 1;
+      }
+      if (a.sortOrder !== b.sortOrder) {
+        return a.sortOrder - b.sortOrder;
+      }
+      const timeA = Date.parse(a.createdAt || '') || 0;
+      const timeB = Date.parse(b.createdAt || '') || 0;
+      return timeB - timeA;
+    });
   } catch (error) {
     console.error('[CMS] Lỗi đọc collection projects:', error);
     return [];
