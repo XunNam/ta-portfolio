@@ -65,14 +65,14 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Xem thống kê Spotify trên spotifystats.com (mở tab mới)"
-            className={`block relative w-full max-w-[480px] mx-auto min-h-[84px] rounded-[10px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] transition-colors ${
+            className={`group block relative w-full max-w-[480px] mx-auto ${
               status === 'loading' ? 'aspect-[480/104]' : ''
             }`.trim()}
           >
             {status === 'loading' && (
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-[var(--bg-subtle)] animate-pulse"
+                className="absolute inset-0 rounded-[12px] bg-[var(--bg-subtle)] animate-pulse"
               />
             )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,7 +82,7 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
               alt="Thẻ trạng thái nghe nhạc Spotify cá nhân"
               onLoad={() => setStatus('loaded')}
               onError={() => setStatus('error')}
-              className={`block w-full h-auto transition-opacity duration-200 ${
+              className={`block w-full h-auto drop-shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 ${
                 status === 'loaded' ? 'opacity-100' : 'opacity-0'
               }`}
             />
