@@ -131,6 +131,7 @@ export async function getHeroData(): Promise<HeroGlobal | null> {
     })) as unknown as Record<string, unknown>;
 
     return {
+      isAvailable: typeof doc?.isAvailable === 'boolean' ? doc.isAvailable : true,
       availabilityText: asOptionalString(doc?.availabilityText),
       headline: asString(
         doc?.headline,

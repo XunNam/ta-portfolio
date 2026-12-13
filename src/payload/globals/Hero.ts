@@ -13,6 +13,16 @@ export const Hero: GlobalConfig = {
   },
   fields: [
     {
+      name: 'isAvailable',
+      label: 'Đang sẵn sàng (Hiển thị trạng thái Online)',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        description:
+          'Bật để hiện chấm xanh Online; bỏ chọn để đổi sang màu trung tính và chấm rỗng Offline.',
+      },
+    },
+    {
       name: 'availabilityText',
       label: 'Nhãn trạng thái sẵn sàng',
       type: 'text',

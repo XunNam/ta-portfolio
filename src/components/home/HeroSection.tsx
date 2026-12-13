@@ -38,7 +38,11 @@ export function HeroSection({ hero, githubUrl }: HeroSectionProps) {
       >
         {/* Cột trái: Định vị & Core CTAs */}
         <div className={hasProfileCard ? 'lg:col-span-7 space-y-6' : 'space-y-6'}>
-          {availabilityText && <Tag variant="status-dot">{availabilityText}</Tag>}
+          {availabilityText && (
+            <Tag variant={hero.isAvailable !== false ? 'status-dot' : 'status-offline'}>
+              {availabilityText}
+            </Tag>
+          )}
 
           <div className="space-y-4">
             <h1

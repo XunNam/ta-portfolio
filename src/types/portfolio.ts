@@ -52,6 +52,7 @@ export interface DocumentMedia {
 }
 
 export interface HeroGlobal {
+  isAvailable?: boolean;
   availabilityText?: string;
   headline: string;
   subheadline: RichTextValue;
