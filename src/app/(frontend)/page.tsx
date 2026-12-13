@@ -109,7 +109,7 @@ export default async function HomePage() {
       </Reveal>
 
       <Reveal delay={0.04}>
-        <BentoOverview siteSettings={siteSettings} />
+        <BentoOverview siteSettings={siteSettings} hero={hero} />
       </Reveal>
 
       <Reveal delay={0.06}>

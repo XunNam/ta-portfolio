@@ -23,6 +23,7 @@
   --accent-secondary-soft: #E1ECE5;
 
   --status-error: #B42318;
+  --status-error-soft: #FDEAE7;
 
   --radius-sm: 6px;
   --radius-md: 12px;
@@ -51,6 +52,7 @@
   --accent-secondary-soft: #1E332A;
 
   --status-error: #F97066;
+  --status-error-soft: #331D1C;
 }
 
 @theme inline {

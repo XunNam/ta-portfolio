@@ -16,7 +16,7 @@ const VARIANT_CLASSES: Record<TagVariant, string> = {
   'status-dot':
     'px-3 py-1.5 rounded-full bg-[var(--accent-secondary-soft)] border border-[var(--border-hairline)] text-[var(--accent-secondary)]',
   'status-offline':
-    'px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)]',
+    'px-3 py-1.5 rounded-full bg-[var(--status-error-soft)] border border-[var(--status-error)]/30 text-[var(--status-error)]',
 };
 
 export function Tag({ variant = 'neutral', children, className = '' }: TagProps) {
@@ -33,7 +33,7 @@ export function Tag({ variant = 'neutral', children, className = '' }: TagProps)
       {variant === 'status-offline' && (
         <span
           aria-hidden="true"
-          className="w-2 h-2 rounded-full border-[1.5px] border-[var(--text-muted)] bg-transparent shrink-0"
+          className="w-2 h-2 rounded-full border-[1.5px] border-[var(--status-error)] bg-transparent shrink-0"
         />
       )}
       <span>{children}</span>
