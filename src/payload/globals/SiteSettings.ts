@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
+import { ensureLexicalAfterRead } from '../utils/richText';
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -35,10 +36,11 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'aboutSummary',
       label: 'Tóm tắt giới thiệu',
-      type: 'textarea',
-      required: true,
-      defaultValue:
-        'Không chỉ viết code thuần túy, tôi thiết kế hệ thống UI chuẩn Design Tokens và điều phối các AI coding/design agents để rút ngắn thời gian từ ý tưởng đến sản phẩm thật.',
+      type: 'richText',
+      required: false,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'aiWorkflowSteps',
@@ -61,8 +63,11 @@ export const SiteSettings: GlobalConfig = {
         {
           name: 'description',
           label: 'Mô tả bước',
-          type: 'textarea',
+          type: 'richText',
           required: true,
+          hooks: {
+            afterRead: [ensureLexicalAfterRead],
+          },
         },
       ],
     },

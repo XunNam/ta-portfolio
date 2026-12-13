@@ -2,7 +2,9 @@ import React from 'react';
 import { ArrowDown, ArrowUpRight, FileText } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { Button } from '@/components/ui/Button';
+import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
+import { hasRichTextContent } from '@/payload/utils/richText';
 import type { HeroGlobal } from '@/types/portfolio';
 import { HeroAvatar } from './HeroAvatar';
 
@@ -13,8 +15,7 @@ export interface HeroSectionProps {
 
 export function HeroSection({ hero, githubUrl }: HeroSectionProps) {
   const hasAvatar = Boolean(hero.avatar?.url);
-  const personalNoteText = hero.personalNote?.trim() ?? '';
-  const hasPersonalNote = personalNoteText.length > 0;
+  const hasPersonalNote = hasRichTextContent(hero.personalNote);
   const hasProfileCard = hasAvatar || hasPersonalNote;
 
   const availabilityText = hero.availabilityText?.trim() ?? '';
@@ -96,9 +97,10 @@ export function HeroSection({ hero, githubUrl }: HeroSectionProps) {
                       Ghi chú
                     </span>
                   </div>
-                  <p className="text-[15px] leading-[1.65] text-[var(--text-primary)] whitespace-pre-line">
-                    {personalNoteText}
-                  </p>
+                  <RichTextContent
+                    content={hero.personalNote}
+                    className="text-[15px] leading-[1.65] text-[var(--text-primary)]"
+                  />
                 </div>
               )}
             </BentoCard>

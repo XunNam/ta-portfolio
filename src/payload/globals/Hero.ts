@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
+import { ensureLexicalAfterRead } from '../utils/richText';
 
 export const Hero: GlobalConfig = {
   slug: 'hero',
@@ -75,8 +76,11 @@ export const Hero: GlobalConfig = {
     {
       name: 'personalNote',
       label: 'Nội dung lời nhắn cá nhân',
-      type: 'textarea',
+      type: 'richText',
       required: false,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
   ],
 };

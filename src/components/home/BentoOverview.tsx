@@ -1,6 +1,8 @@
 import React from 'react';
 import { BentoCard } from '@/components/ui/BentoCard';
+import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
+import { hasRichTextContent } from '@/payload/utils/richText';
 import type { SiteSettingsGlobal } from '@/types/portfolio';
 import { ContactCard } from './ContactCard';
 import { SpotifyWidget } from './SpotifyWidget';
@@ -54,10 +56,11 @@ export function BentoOverview({ siteSettings }: BentoOverviewProps) {
             <h3 className="font-display font-semibold text-[18px] md:text-[20px] leading-[1.3] text-[var(--text-primary)]">
               {siteSettings.aboutTitle || 'Quy trình Frontend kết hợp AI'}
             </h3>
-            {siteSettings.aboutSummary && (
-              <p className="text-[15px] leading-[1.6] text-[var(--text-secondary)]">
-                {siteSettings.aboutSummary}
-              </p>
+            {hasRichTextContent(siteSettings.aboutSummary) && (
+              <RichTextContent
+                content={siteSettings.aboutSummary}
+                className="text-[15px] leading-[1.6] text-[var(--text-secondary)]"
+              />
             )}
           </div>
 
@@ -74,9 +77,10 @@ export function BentoOverview({ siteSettings }: BentoOverviewProps) {
                   <h4 className="font-display font-semibold text-[14px] leading-snug text-[var(--text-primary)]">
                     {step.title}
                   </h4>
-                  <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                    {step.description}
-                  </p>
+                  <RichTextContent
+                    content={step.description}
+                    className="text-[13px] leading-[1.55] text-[var(--text-secondary)]"
+                  />
                 </div>
               ))}
             </div>

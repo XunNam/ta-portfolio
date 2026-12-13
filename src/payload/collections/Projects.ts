@@ -3,6 +3,7 @@ import {
   createRevalidateCollectionHook,
   createRevalidateDeleteHook,
 } from '../hooks/revalidate';
+import { ensureLexicalAfterRead } from '../utils/richText';
 
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -152,20 +153,29 @@ export const Projects: CollectionConfig = {
     {
       name: 'problem',
       label: 'Bài toán & Bối cảnh (Problem)',
-      type: 'textarea',
+      type: 'richText',
       required: true,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'solution',
       label: 'Giải pháp & Kiến trúc (Solution)',
-      type: 'textarea',
+      type: 'richText',
       required: true,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'aiWorkflowNote',
       label: 'Ghi chú quy trình AI Workflow',
-      type: 'textarea',
+      type: 'richText',
       required: false,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
   ],
 };

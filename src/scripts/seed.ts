@@ -1,6 +1,7 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { getPayload } from 'payload';
+import { plainTextToLexical } from '../payload/utils/richText';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 
@@ -38,8 +39,9 @@ async function runSeed() {
         secondaryCtaLabel: 'Xem CV',
         tertiaryCtaLabel: 'Thông tin liên hệ',
         personalNoteTitle: 'Đôi lời gửi người đọc',
-        personalNote:
+        personalNote: plainTextToLexical(
           'Chào bạn, mình là Bùi Thế Anh. Cảm ơn bạn đã ghé thăm góc nhỏ này — mình tin rằng AI không thay thế tư duy kỹ thuật, mà giúp lập trình viên có thêm thời gian chăm chút từng chi tiết trải nghiệm cho người dùng.',
+        ),
       },
     });
     console.log('[Seed] Đã khởi tạo Global: hero');
@@ -61,26 +63,30 @@ async function runSeed() {
         brandName: 'T.Anh // Dev',
         roleTitle: 'Software Engineer · AI-Augmented Frontend',
         aboutTitle: 'Quy trình Frontend kết hợp AI',
-        aboutSummary:
+        aboutSummary: plainTextToLexical(
           'Không chỉ viết code thuần túy, mình thiết kế hệ thống UI chuẩn Design Tokens và điều phối các AI coding/design agents để rút ngắn thời gian từ ý tưởng đến sản phẩm thật.',
+        ),
         aiWorkflowSteps: [
           {
             stepIndex: '01',
             title: 'Phân tích & Thiết kế Spec',
-            description:
+            description: plainTextToLexical(
               'Xác định rõ SRS, luồng dữ liệu và hệ thống Design Tokens (màu sắc, typography, spacing) trước khi bắt đầu code.',
+            ),
           },
           {
             stepIndex: '02',
             title: 'Tạo mẫu & Điều phối AI Agents',
-            description:
+            description: plainTextToLexical(
               'Sử dụng OpenArtifact, Figma Bridge và Codex để dựng nhanh prototype có tính thẩm mỹ cao và kiểm chứng từng component.',
+            ),
           },
           {
             stepIndex: '03',
             title: 'Hoàn thiện Production & Tối ưu',
-            description:
+            description: plainTextToLexical(
               'Tích hợp CMS, kiểm tra TypeScript strict, tối ưu Responsive, hiệu năng Core Web Vitals và độ tương phản WCAG AA.',
+            ),
           },
         ],
         coreTechStack: [
@@ -150,8 +156,9 @@ async function runSeed() {
         startDate: '06/2025',
         endDate: '',
         isCurrent: true,
-        description:
+        description: plainTextToLexical(
           'Xây dựng giao diện Next.js chuẩn Design Tokens và tối ưu quy trình thiết kế từ Figma sang code bằng AI agents.',
+        ),
         status: 'published' as const,
         sortOrder: 1,
       },
@@ -161,8 +168,9 @@ async function runSeed() {
         startDate: '09/2024',
         endDate: '05/2025',
         isCurrent: false,
-        description:
+        description: plainTextToLexical(
           'Thiết kế hệ thống component tái sử dụng, tối ưu Responsive Mobile và hiệu năng Core Web Vitals.',
+        ),
         status: 'published' as const,
         sortOrder: 2,
       },
@@ -201,12 +209,15 @@ async function runSeed() {
         githubUrl: 'https://github.com/XunNam',
         techStack: ['Next.js', 'Tailwind CSS', 'Framer Motion'],
         aiTools: ['Codex', 'Figma Bridge'],
-        problem:
+        problem: plainTextToLexical(
           'Các công cụ quản lý công việc phổ biến thường quá rối mắt với nhiều menu lồng nhau, làm gián đoạn mạch tập trung khi lập trình.',
-        solution:
+        ),
+        solution: plainTextToLexical(
           'Xây dựng giao diện lấy cảm hứng từ hệ điều hành cổ điển kết hợp lưới Swiss Editorial, hỗ trợ Command Palette, phím tắt toàn cục và độ phản hồi dưới 50ms.',
-        aiWorkflowNote:
+        ),
+        aiWorkflowNote: plainTextToLexical(
           'Dùng OpenArtifact để thử nghiệm 3 biến thể layout trước khi đồng bộ Design Tokens qua Figma Bridge và sinh code component bằng Codex.',
+        ),
       },
       {
         slug: 'ai-ui-token-inspector',
@@ -221,12 +232,15 @@ async function runSeed() {
         githubUrl: 'https://github.com/XunNam',
         techStack: ['React', 'TypeScript', 'Vite'],
         aiTools: ['Rà soát Spec với AI'],
-        problem:
+        problem: plainTextToLexical(
           'Khi thiết kế đồng thời Light Mode nền giấy ấm và Dark Mode than ấm, việc đảm bảo độ tương phản chữ/nền thủ công dễ sai sót.',
-        solution:
+        ),
+        solution: plainTextToLexical(
           'Phát triển công cụ tính toán tỷ lệ tương phản APCA/WCAG 2.1 theo thời gian thực và xuất thẳng file tokens CSS tương thích Tailwind CSS v4.',
-        aiWorkflowNote:
+        ),
+        aiWorkflowNote: plainTextToLexical(
           'Kết hợp AI để sinh bộ test case kiểm chứng tự động các cặp màu biên và phát hiện sớm màu chữ bị thiếu tương phản trên nền pastel.',
+        ),
       },
     ];
 

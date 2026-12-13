@@ -1,5 +1,7 @@
 import React from 'react';
+import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
+import { hasRichTextContent } from '@/payload/utils/richText';
 import type { Experience } from '@/types/portfolio';
 
 export interface TimelineSectionProps {
@@ -46,7 +48,7 @@ export function TimelineSection({ experiences }: TimelineSectionProps) {
       <ol className="relative ml-3 md:ml-4 border-l border-[var(--border-hairline)] space-y-5">
         {experiences.map((exp, index) => {
           const isOngoing = Boolean(exp.isCurrent || !exp.endDate?.trim());
-          const descriptionText = exp.description?.trim() ?? '';
+          const hasDescription = hasRichTextContent(exp.description);
 
           return (
             <li key={exp.id || `${exp.role}-${index}`} className="relative pl-6 md:pl-8">
@@ -80,10 +82,11 @@ export function TimelineSection({ experiences }: TimelineSectionProps) {
                   {exp.organization}
                 </p>
 
-                {descriptionText && (
-                  <p className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)] whitespace-pre-line">
-                    {descriptionText}
-                  </p>
+                {hasDescription && (
+                  <RichTextContent
+                    content={exp.description}
+                    className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)]"
+                  />
                 )}
               </article>
             </li>

@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, Code2, Sparkles } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { Button } from '@/components/ui/Button';
+import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
+import { hasRichTextContent } from '@/payload/utils/richText';
 import type { Project } from '@/types/portfolio';
 import { ProjectThumbnail } from './ProjectThumbnail';
 
@@ -20,7 +22,7 @@ export function ProjectCaseStudy({
 }: ProjectCaseStudyProps) {
   const liveUrl = project.liveUrl?.trim() ?? '';
   const githubUrl = project.githubUrl?.trim() ?? '';
-  const aiWorkflowNote = project.aiWorkflowNote?.trim() ?? '';
+  const hasAiWorkflowNote = hasRichTextContent(project.aiWorkflowNote);
   const gallery = Array.isArray(project.gallery)
     ? project.gallery.filter((item) => Boolean(item?.image?.url))
     : [];
@@ -118,9 +120,10 @@ export function ProjectCaseStudy({
             headerRight="PROBLEM"
             accentDotColor="neutral"
           >
-            <p className="text-[15px] md:text-[16px] leading-[1.7] text-[var(--text-primary)] whitespace-pre-line">
-              {project.problem}
-            </p>
+            <RichTextContent
+              content={project.problem}
+              className="text-[15px] md:text-[16px] leading-[1.7] text-[var(--text-primary)]"
+            />
           </BentoCard>
 
           <BentoCard
@@ -128,12 +131,13 @@ export function ProjectCaseStudy({
             headerRight="SOLUTION"
             accentDotColor="primary"
           >
-            <p className="text-[15px] md:text-[16px] leading-[1.7] text-[var(--text-primary)] whitespace-pre-line">
-              {project.solution}
-            </p>
+            <RichTextContent
+              content={project.solution}
+              className="text-[15px] md:text-[16px] leading-[1.7] text-[var(--text-primary)]"
+            />
           </BentoCard>
 
-          {aiWorkflowNote && (
+          {hasAiWorkflowNote && (
             <BentoCard
               headerLeft="03 // QUY TRÌNH KẾT HỢP AI"
               headerRight="AI WORKFLOW"
@@ -144,9 +148,10 @@ export function ProjectCaseStudy({
                   className="w-5 h-5 text-[var(--accent-secondary)] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
-                <p className="text-[15px] md:text-[16px] leading-[1.7] text-[var(--text-primary)] whitespace-pre-line">
-                  {aiWorkflowNote}
-                </p>
+                <RichTextContent
+                  content={project.aiWorkflowNote}
+                  className="flex-1 min-w-0 text-[15px] md:text-[16px] leading-[1.7] text-[var(--text-primary)]"
+                />
               </div>
             </BentoCard>
           )}

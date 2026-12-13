@@ -1,5 +1,38 @@
 export type PublishStatus = 'draft' | 'published';
 
+export interface LexicalNode {
+  type: string;
+  version?: number;
+  text?: string;
+  format?: number | string;
+  detail?: number;
+  mode?: string;
+  style?: string;
+  tag?: string;
+  listType?: 'bullet' | 'number' | 'check' | string;
+  start?: number;
+  checked?: boolean;
+  direction?: 'ltr' | 'rtl' | null;
+  indent?: number;
+  fields?: {
+    url?: string;
+    newTab?: boolean;
+    linkType?: string;
+    [key: string]: unknown;
+  };
+  url?: string;
+  newTab?: boolean;
+  children?: LexicalNode[];
+  [key: string]: unknown;
+}
+
+export interface LexicalSerializedState {
+  root: LexicalNode;
+  [key: string]: unknown;
+}
+
+export type RichTextValue = string | LexicalSerializedState | null | undefined;
+
 export interface ImageMedia {
   id: string;
   url: string;
@@ -27,7 +60,7 @@ export interface HeroGlobal {
   tertiaryCtaLabel: string;
   avatar?: ImageMedia | null;
   personalNoteTitle?: string;
-  personalNote?: string;
+  personalNote?: RichTextValue;
 }
 
 export interface Experience {
@@ -37,7 +70,7 @@ export interface Experience {
   startDate: string;
   endDate?: string | null;
   isCurrent: boolean;
-  description?: string;
+  description?: RichTextValue;
   status: PublishStatus;
   sortOrder: number;
 }
@@ -52,11 +85,11 @@ export interface SiteSettingsGlobal {
   brandName: string;
   roleTitle: string;
   aboutTitle: string;
-  aboutSummary: string;
+  aboutSummary: RichTextValue;
   aiWorkflowSteps: Array<{
     stepIndex: string;
     title: string;
-    description: string;
+    description: RichTextValue;
   }>;
   coreTechStack: string[];
   aiToolchain: string[];
@@ -111,9 +144,9 @@ export interface Project {
   }>;
   techStack: string[];
   aiTools: string[];
-  problem: string;
-  solution: string;
-  aiWorkflowNote?: string;
+  problem: RichTextValue;
+  solution: RichTextValue;
+  aiWorkflowNote?: RichTextValue;
   createdAt: string;
   updatedAt: string;
 }

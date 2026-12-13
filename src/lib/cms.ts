@@ -8,9 +8,11 @@ import type {
   ImageMedia,
   Project,
   PublishStatus,
+  RichTextValue,
   SiteSettingsGlobal,
   SocialLinkItem,
 } from '@/types/portfolio';
+import { isLexicalState } from '@/payload/utils/richText';
 
 async function getSafePayload(): Promise<Payload | null> {
   try {
@@ -34,6 +36,17 @@ function asOptionalString(value: unknown): string | undefined {
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+}
+
+function asRichText(value: unknown): RichTextValue {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? value : undefined;
+  }
+  if (isLexicalState(value)) {
+    return value;
+  }
+  return undefined;
 }
 
 function normalizeImageMedia(value: unknown): ImageMedia | null {
@@ -99,9 +112,9 @@ function normalizeProject(doc: Record<string, unknown>): Project {
     gallery: gallery.length > 0 ? gallery : undefined,
     techStack: asStringArray(doc.techStack),
     aiTools: asStringArray(doc.aiTools),
-    problem: asString(doc.problem),
-    solution: asString(doc.solution),
-    aiWorkflowNote: asOptionalString(doc.aiWorkflowNote),
+    problem: asRichText(doc.problem) ?? '',
+    solution: asRichText(doc.solution) ?? '',
+    aiWorkflowNote: asRichText(doc.aiWorkflowNote),
     createdAt: asString(doc.createdAt),
     updatedAt: asString(doc.updatedAt),
   };
@@ -132,7 +145,7 @@ export async function getHeroData(): Promise<HeroGlobal | null> {
       tertiaryCtaLabel: asString(doc?.tertiaryCtaLabel, 'Thông tin liên hệ'),
       avatar: normalizeImageMedia(doc?.avatar),
       personalNoteTitle: asOptionalString(doc?.personalNoteTitle),
-      personalNote: asOptionalString(doc?.personalNote),
+      personalNote: asRichText(doc?.personalNote),
     };
   } catch (error) {
     console.error('[CMS] Lỗi đọc global hero:', error);
@@ -158,7 +171,7 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
         return {
           stepIndex: asString(step.stepIndex),
           title: asString(step.title),
-          description: asString(step.description),
+          description: asRichText(step.description) ?? '',
         };
       })
       .filter((item): item is NonNullable<typeof item> => Boolean(item && item.title));
@@ -187,7 +200,7 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
       brandName: asString(doc?.brandName, 'T.Anh // Dev'),
       roleTitle: asString(doc?.roleTitle, 'Software Engineer · AI-Augmented Frontend'),
       aboutTitle: asString(doc?.aboutTitle, 'Quy trình Frontend kết hợp AI'),
-      aboutSummary: asString(doc?.aboutSummary),
+      aboutSummary: asRichText(doc?.aboutSummary) ?? '',
       aiWorkflowSteps,
       coreTechStack: asStringArray(doc?.coreTechStack),
       aiToolchain: asStringArray(doc?.aiToolchain),
@@ -251,7 +264,7 @@ export async function getPublishedExperiences(): Promise<Experience[]> {
         startDate: asString(doc.startDate),
         endDate: asOptionalString(doc.endDate) ?? null,
         isCurrent: Boolean(doc.isCurrent),
-        description: asOptionalString(doc.description),
+        description: asRichText(doc.description),
         status: (doc.status === 'draft' ? 'draft' : 'published') as PublishStatus,
         sortOrder: typeof doc.sortOrder === 'number' ? doc.sortOrder : 0,
       };

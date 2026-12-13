@@ -3,6 +3,7 @@ import {
   createRevalidateCollectionHook,
   createRevalidateDeleteHook,
 } from '../hooks/revalidate';
+import { ensureLexicalAfterRead } from '../utils/richText';
 
 export const Experiences: CollectionConfig = {
   slug: 'experiences',
@@ -68,8 +69,11 @@ export const Experiences: CollectionConfig = {
     {
       name: 'description',
       label: 'Mô tả ngắn công việc',
-      type: 'textarea',
+      type: 'richText',
       required: false,
+      hooks: {
+        afterRead: [ensureLexicalAfterRead],
+      },
     },
     {
       name: 'status',
