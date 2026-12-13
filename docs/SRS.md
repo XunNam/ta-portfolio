@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS) — Personal Portfolio (AI-Augmented Frontend & Design Engineer)
 
-> **Phiên bản:** 1.1 (Cập nhật Hero Avatar, Lời nhắn cá nhân, Lộ trình công việc, Ẩn tự động khi trống & 100% Tiếng Việt)  
-> **Mục đích tài liệu:** Nguồn đặc tả chuẩn hóa dùng làm đầu vào trực tiếp cho **Google Antigravity + OpenArtifact (Baoyu Design) + Figma Bridge** để dựng Prototype và triển khai bản Production với **Next.js + Tailwind CSS + Framer Motion + Payload CMS 3.0 + MongoDB Local**.
+> **Phiên bản:** 1.2 (Chuyển hạ tầng sang MongoDB Atlas + Cloudflare R2 + Vercel, bổ sung R2 File Manager trong `/admin/r2-files`)  
+> **Mục đích tài liệu:** Nguồn đặc tả chuẩn hóa dùng làm đầu vào trực tiếp cho **Google Antigravity + OpenArtifact (Baoyu Design) + Figma Bridge** để dựng Prototype và triển khai bản Production với **Next.js + Tailwind CSS + Framer Motion + Payload CMS 3.0 + MongoDB Atlas + Cloudflare R2 + Vercel**.
 
 ---
 
@@ -28,7 +28,7 @@ Mọi màn hình và bố cục Hero phải tôn trọng đúng **thứ tự ưu
 | Hạng mục | In-Scope (MVP — Giai đoạn hiện tại) | Out-of-Scope (Phase 2 — Mở rộng sau) |
 |---|---|---|
 | **Màn hình công khai** | Đúng 3 tuyến: `/` (Home), `/projects/[slug]` (Project Detail), `/cv` (CV PDF Viewer) + trang `404`. | Trang `/projects` riêng có bộ lọc nâng cao; trang `/blog` hoặc `/notes`. |
-| **Quản lý nội dung (CMS)** | **Payload CMS 3.0** (`/admin`) dùng **MongoDB local**: chỉnh sửa Hero (kèm Ảnh đại diện & Lời nhắn cá nhân), Lộ trình công việc (`experiences`), Thông tin liên hệ/Profile, Tech & AI Stack, CRUD Projects + Gallery, Upload/Thay thế/Xóa file PDF CV. Mọi section/khối tùy chọn tự động ẩn khi không có dữ liệu. | Đa ngôn ngữ (i18n VI/EN động trong CMS); phân quyền nhiều tài khoản biên tập viên; lưu trữ media lên Cloud S3/R2. |
+| **Quản lý nội dung (CMS) & Lưu trữ** | **Payload CMS 3.0** (`/admin`) kết nối **MongoDB Atlas** + **Cloudflare R2 Bucket** (`@payloadcms/storage-s3`): chỉnh sửa Hero (kèm Ảnh đại diện & Lời nhắn cá nhân), Lộ trình công việc (`experiences`), Thông tin liên hệ/Profile, Tech & AI Stack, CRUD Projects + Gallery, Upload/Thay thế/Xóa file PDF CV và **Trang Quản lý File R2 (`/admin/r2-files`)**. | Đa ngôn ngữ (i18n VI/EN động trong CMS); phân quyền nhiều tài khoản biên tập viên; Presigned Upload trực tiếp cho file > 4.5MB. |
 | **Ngôn ngữ giao diện** | **100% Tiếng Việt** cho toàn bộ nhãn điều hướng, tiêu đề, nút bấm, trạng thái UI (chỉ giữ tên riêng công nghệ như `Next.js`, `TypeScript`, `GitHub`, `CV`, `PDF`, `Spotify`). | Hỗ trợ chuyển đổi song ngữ Anh/Việt. |
 | **Liên hệ (Contact)** | Hiển thị thông tin liên hệ (Email kèm Copy + Toast, GitHub, LinkedIn, Social links, trạng thái sẵn sàng nhận việc) chỉnh sửa qua CMS. | Form gửi tin nhắn trực tiếp (Contact Form + SMTP/Resend email delivery + chống spam Turnstile). |
 | **Tương tác & Theme** | Dark / Light Mode Toggle (lưu `localStorage`, chống FOUC); Spotify Stats badge (`spotifystats.com`); Framer Motion micro-interactions. | Tích hợp Spotify OAuth Web API trực tiếp để tự custom giao diện player hoàn toàn bằng code. |
@@ -45,6 +45,7 @@ Portfolio Root
 ├── /projects/[slug]          # Project Detail: Case Study trực quan + Tech/AI Workflow
 ├── /cv                       # CV Viewer: Nhúng trực tiếp PDF từ CMS + Download/Open New Tab
 ├── /admin                    # Payload CMS 3.0 Admin Panel (Auth protected)
+├── /admin/r2-files           # Trang Quản lý toàn bộ tệp trên Cloudflare R2 Bucket
 └── /not-found (404)          # Editorial 404 Page khi slug hoặc route không hợp lệ
 ```
 
@@ -262,14 +263,47 @@ flowchart LR
 
 ---
 
-### `FR-09`: Payload CMS 3.0 Admin (`/admin`) & On-Demand Revalidation
-- **Mô tả:** Hệ thống quản trị nội dung tích hợp thẳng vào Next.js App Router tại route `/admin`, kết nối cố định tới cơ sở dữ liệu cụ thể trên MongoDB Server local thông qua `DATABASE_URI` (VD: `mongodb://127.0.0.1:27017/ta-portfolio`).
+### `FR-09`: Payload CMS 3.0 Admin (`/admin`), MongoDB Atlas & Cloudflare R2
+- **Mô tả:** Hệ thống quản trị nội dung tích hợp thẳng vào Next.js App Router tại route `/admin`, kết nối cố định tới cơ sở dữ liệu trên **MongoDB Atlas** (`DATABASE_URI`) và lưu trữ file upload (`media`, `documents`) trên **Cloudflare R2 Bucket** thông qua `@payloadcms/storage-s3`.
 - **Quyền truy cập & Chức năng:**
-  - Bảo vệ bởi Payload Authentication (Collection `users`). Chỉ chủ sở hữu đăng nhập mới được chỉnh sửa.
-  - Quản lý **3 Globals** (`hero`, `site-settings`, `cv`) và **4 Collections** (`projects`, `experiences`, `media`, `documents`).
-  - **Không viết REST CRUD API thủ công:** Frontend sử dụng `getPayload({ config })` (Payload **Local API**) trực tiếp trong Server Components.
+  - Bảo vệ bởi Payload Authentication (Collection `users`). Chỉ chủ sở hữu / tài khoản được cấp quyền mới được truy cập `/admin` và `/admin/r2-files`.
+  - Quản lý **3 Globals** (`hero`, `site-settings`, `cv`) và **6 Collections** (`users`, `projects`, `experiences`, `media`, `documents`, `r2-file-meta`).
+  - **Không viết REST CRUD API thủ công cho dữ liệu công khai:** Frontend sử dụng `getPayload({ config })` (Payload **Local API**) trực tiếp trong Server Components.
   - **Tương thích ngược & Seed an toàn:** Mọi cập nhật schema CMS chỉ bổ sung trường optional hoặc có `defaultValue`; không drop/reset DB khi khởi động app; script seed chỉ chạy thủ công và hoạt động theo cơ chế idempotent (chỉ chèn khi trống).
   - **Cập nhật tức thì (ISR / On-Demand Revalidation):** Gắn hook `afterChange` và `afterDelete` trên tất cả Globals/Collections để tự động gọi `revalidatePath('/')`, `revalidatePath('/cv')`, và `revalidatePath('/projects/[slug]')` ngay sau khi bấm Save hoặc Delete trong `/admin`.
+
+---
+
+### `FR-12`: Trang Quản lý Tệp Cloudflare R2 (`/admin/r2-files`)
+- **Mô tả:** Trang chức năng tích hợp trực tiếp vào thanh điều hướng của Payload CMS Admin (chỉ tài khoản đã đăng nhập mới truy cập được) giúp quản trị toàn bộ tệp hiện có trên Cloudflare R2 Bucket.
+- **Các chức năng bắt buộc:**
+  1. **Liệt kê & Mở tệp công khai:** Gọi `ListObjectsV2Command` (`@aws-sdk/client-s3`) lấy danh sách object thật trên R2 (`Key`, `LastModified`, `Size`, `PublicUrl`), ghép với Collection `r2-file-meta` trên MongoDB Atlas theo khóa duy nhất `r2Key` để lấy mô tả tiếng Việt. Click vào tên tệp → mở tab mới tới liên kết công khai trên R2.
+  2. **Tìm kiếm, Lọc & Sắp xếp:**
+     - Ô tìm kiếm theo tên tệp (`Key`, không phân biệt hoa thường).
+     - Bộ lọc khoảng ngày/giờ upload (theo `LastModified` lấy từ R2).
+     - Sắp xếp theo bảng chữ cái (`A → Z`, `Z → A`) hoặc `Mới nhất trước`.
+  3. **Hành động từng dòng tệp (Responsive):**
+     - **Desktop (`>= 768px`):** Hiển thị các nút thao tác ngang hàng với từng tệp: `Xem thông tin`, `Đổi tên`, `Xóa tệp`.
+     - **Mobile / màn hình nhỏ (`< 768px`):** Gom gọn các hành động vào một nút menu tùy chọn (`⋯`) cạnh mỗi tệp.
+  4. **Modal / Panel Xem & Sửa thông tin tệp:**
+     - **Tên tệp:** Hiển thị và cho phép chỉnh sửa trực tiếp ngay trong modal.
+     - **Thời gian upload:** Lấy trực tiếp từ thuộc tính `LastModified` của R2 Bucket (chỉ đọc).
+     - **Mô tả tệp:** Cho phép nhập/sửa tiếng Việt có dấu hoặc **để trống**, lưu trong `r2-file-meta` trên MongoDB Atlas theo `r2Key`.
+     - **Liên kết công khai R2:** Chỉ xem (read-only), kèm nút sao chép URL & mở tab mới.
+  5. **Luồng Đổi tên tệp an toàn (4 bước — Không mất mô tả & Không bản ghi mồ côi):**
+     - *Bước 1 (`HeadObject`):* Kiểm tra tên mới (`newKey`) chưa tồn tại trên R2 để tránh ghi đè nhầm.
+     - *Bước 2 (`CopyObject`):* Sao chép `oldKey → newKey` trên R2.
+     - *Bước 3 (Cập nhật trực tiếp MongoDB Atlas giữ nguyên `_id`):* Cập nhật `r2Key: oldKey → newKey` ngay trên document hiện có trong `r2-file-meta` (giữ nguyên 100% mô tả, không tạo record mới) và đồng bộ `filename`/`url` nếu tệp thuộc `media` hoặc `documents`. Nếu cập nhật DB lỗi → **Rollback** bằng `DeleteObject(newKey)` trên R2.
+     - *Bước 4 (`DeleteObject`):* Chỉ xóa `oldKey` trên R2 sau khi bước 3 thành công.
+  6. **Xóa tệp khỏi Bucket R2:** Hiện hộp thoại xác nhận; nếu xóa thành công thì gọi `DeleteObject(key)` trên R2 và xóa luôn document tương ứng trong `r2-file-meta` (và thông báo nếu tệp đang được gắn vào Hero/Project/CV).
+
+| UI State | Biểu hiện trên `/admin/r2-files` |
+|---|---|
+| `Default` | Bảng/danh sách tệp rõ ràng với thanh tìm kiếm, bộ lọc ngày/giờ và nút sắp xếp A–Z. |
+| `Hover / Focus` | Dòng tệp, liên kết mở tab mới và nút thao tác/menu `⋯` nổi bật rõ ràng. |
+| `Loading` | Hiển thị Skeleton danh sách khi gọi R2 `ListObjectsV2` hoặc trạng thái đang xử lý khi đổi tên/xóa. |
+| `Empty` | Hiển thị thông báo gọn khi bucket chưa có tệp nào hoặc không khớp từ khóa/bộ lọc ngày giờ. |
+| `Error` | Nếu thiếu biến môi trường R2, R2 lỗi kết nối, hoặc đổi tên bị trùng → hiển thị banner/toast lỗi tiếng Việt rõ nguyên nhân. |
 
 ---
 
@@ -426,16 +460,19 @@ flowchart LR
 - Sử dụng Next.js `generateMetadata` cho `/`, `/projects/[slug]`, `/cv` (Title động, Description, Open Graph image).
 - Tạo `robots.txt` (hoặc `app/robots.ts`) cho phép index các trang công khai và **Disallow `/admin`** để tránh lộ trang quản trị lên công cụ tìm kiếm.
 
-### 5.5. Ràng buộc Tech Stack, Bảo mật & Tương thích ngược MongoDB
-- **Frontend:** Next.js (App Router) + TypeScript (`strict: true`) + Tailwind CSS + Framer Motion.
-- **CMS & Database:** Payload CMS 3.0 (`payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/richtext-lexical`) kết nối **MongoDB local** qua `DATABASE_URI`.
-- **Upload Validation:** Collection `documents` (PDF CV) chỉ cho phép MIME type `application/pdf` và kích thước tối đa `10MB`. Collection `media` chỉ cho phép ảnh (`image/jpeg`, `image/png`, `image/webp`, `image/avif`), tối đa `5MB`.
-- **Biến môi trường:** `DATABASE_URI`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SITE_URL`, cùng biến tùy chọn `MEDIA_STATIC_DIR` & `DOCUMENTS_STATIC_DIR` lưu trong `.env.local` (không commit lên Git).
-- **Tương thích ngược MongoDB & Khôi phục Tức thì (Zero-Data-Loss Re-bootstrap):**
-  1. **Tên DB cố định:** `DATABASE_URI` luôn trỏ cố định tới một tên DB cụ thể (mặc định `mongodb://127.0.0.1:27017/ta-portfolio`).
-  2. **Schema tương thích ngược:** Không đổi tên Collection/Global slug hoặc tên field đã phát hành khi chưa có migration script; mọi field mới thêm về sau bắt buộc phải là **optional** hoặc có **`defaultValue`** hợp lệ; lớp Data Access (`src/lib/cms.ts`) và Frontend phải đọc dữ liệu theo kiểu defensive (`?.`, `??`, fallback an toàn) để các document cũ trong MongoDB luôn hiển thị bình thường mà không lỗi runtime.
+### 5.5. Ràng buộc Tech Stack, Bảo mật & Tương thích ngược MongoDB Atlas + R2 + Vercel
+- **Frontend & Deploy:** Next.js 15 (App Router) + TypeScript (`strict: true`) + Tailwind CSS v4 + Framer Motion, triển khai trên **Vercel**.
+- **CMS, Database & Object Storage:** Payload CMS 3.0 (`payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/storage-s3`, `@aws-sdk/client-s3`, `@payloadcms/richtext-lexical`) kết nối **MongoDB Atlas** (`DATABASE_URI`) và lưu tệp trên **Cloudflare R2 Bucket**.
+- **Upload Validation & Giới hạn Vercel Serverless:** Collection `documents` (PDF CV) chỉ cho phép MIME type `application/pdf`; Collection `media` chỉ cho phép ảnh (`image/jpeg`, `image/png`, `image/webp`, `image/avif`). Khuyến nghị giới hạn tệp upload qua Serverless Route ở mức **`<= 4MB`** để tương thích trần payload `4.5MB` của Vercel Hobby/Pro.
+- **Cấu hình Cloud bắt buộc:**
+  - **MongoDB Atlas:** Cho phép Network Access (`0.0.0.0/0` hoặc Vercel integration) để Serverless Functions kết nối ổn định.
+  - **Cloudflare R2:** Bật Public URL (`r2.dev` hoặc custom domain), tạo API Token quyền `Object Read & Write` theo bucket, và cấu hình **CORS** cho `http://localhost:3000` + domain Vercel để iframe/trình duyệt tải được ảnh & PDF.
+- **Biến môi trường (`.env.example` / `.env.local` / Vercel Env):** `DATABASE_URI`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SITE_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`, `R2_PUBLIC_URL` (tuyệt đối không commit `.env.local` lên Git).
+- **Tương thích ngược MongoDB Atlas & Khôi phục Tức thì (Zero-Data-Loss Re-bootstrap):**
+  1. **Tên DB cố định:** `DATABASE_URI` luôn trỏ cố định tới một tên DB cụ thể (VD: `.../ta-portfolio` trên MongoDB Atlas).
+  2. **Schema tương thích ngược:** Không đổi tên Collection/Global slug hoặc tên field đã phát hành khi chưa có migration script; mọi field mới thêm về sau bắt buộc phải là **optional** hoặc có **`defaultValue`** hợp lệ; lớp Data Access (`src/lib/cms.ts`) và Frontend phải đọc dữ liệu theo kiểu defensive (`?.`, `??`, fallback an toàn).
   3. **Không phá hủy dữ liệu khi khởi động:** Ứng dụng tuyệt đối không tự drop DB, không reset collection hay ghi đè document có sẵn lúc boot. Script seed chỉ chạy thủ công và phải **idempotent**.
-  4. **Khôi phục tức thì khi xóa & chạy lại dự án:** Khi người dùng xóa thư mục dự án, clone/tải lại, cài `npm install`, trỏ `.env.local` về đúng `DATABASE_URI` (và `MEDIA_STATIC_DIR` / `DOCUMENTS_STATIC_DIR` bền vững ngoài repo nếu cấu hình) rồi khởi chạy, toàn bộ tài khoản `users`, nội dung `hero`, `site-settings`, `cv`, `projects`, `experiences` phải lập tức load thành công lên `/admin` và Frontend. Nếu file vật lý chưa có trên ổ đĩa mới, giao diện vẫn hiển thị fallback an toàn thay vì crash.
+  4. **Khôi phục tức thì khi xóa & chạy lại dự án:** Khi người dùng xóa thư mục dự án, clone/tải lại, cài `npm install`, trỏ `.env.local` về đúng `DATABASE_URI` và cấu hình R2 rồi khởi chạy (hoặc deploy lên Vercel mới), toàn bộ tài khoản `users`, nội dung `hero`, `site-settings`, `cv`, `projects`, `experiences`, `r2-file-meta` và toàn bộ tệp trên Cloudflare R2 phải lập tức load thành công lên `/admin`, `/admin/r2-files` và Frontend.
 
 ---
 
@@ -523,6 +560,23 @@ export interface CVGlobal {
   updatedAt: string;
 }
 
+export interface R2FileMeta {
+  id: string;
+  r2Key: string;               // Khóa duy nhất ánh xạ 1-1 tới Object Key trên R2 Bucket
+  description?: string;        // Mô tả tiếng Việt (có thể để trống)
+  updatedAt: string;
+}
+
+export interface R2ObjectItem {
+  key: string;                 // Object Key trên Cloudflare R2
+  filename: string;
+  size: number;                // bytes
+  lastModified: string;        // ISO date lấy trực tiếp từ R2
+  publicUrl: string;           // Chỉ xem, trỏ tới Public URL của R2 Bucket
+  description: string;         // Ghép từ R2FileMeta theo r2Key
+  cmsSource?: 'media' | 'documents' | 'r2-only';
+}
+
 export interface Project {
   id: string;
   slug: string;
@@ -559,9 +613,10 @@ export interface Project {
 | **Global** | `cv` | Public Read | Gắn hoặc gỡ (`clear`) relation `pdfDocument`, sửa tiêu đề trang CV. |
 | **Collection** | `experiences` | Published only | Thêm / Sửa / Xóa mốc lộ trình công việc (`role`, `organization`, `startDate`, `endDate`, `isCurrent` → `"Đến nay"`). |
 | **Collection** | `projects` | Published only | Thêm / Sửa / Xóa dự án, bật `featured`, sắp xếp `sortOrder`, upload `coverImage` & `gallery`. |
-| **Collection** | `media` | Public Read | Upload ảnh cho dự án (lưu local tại `public/media` khi chạy local/self-host). |
-| **Collection** | `documents` | Public Read | Upload / Thay thế / Xóa file PDF CV (`mimeTypes: ['application/pdf']`, `maxFileSize: 10MB`). |
-| **Collection** | `users` | Auth Only | Tài khoản Admin đăng nhập vào `/admin`. |
+| **Collection** | `media` | Public Read | Upload ảnh cho dự án & Avatar Hero (lưu trực tiếp trên **Cloudflare R2** qua `@payloadcms/storage-s3`). |
+| **Collection** | `documents` | Public Read | Upload / Thay thế / Xóa file PDF CV trên **Cloudflare R2** (`mimeTypes: ['application/pdf']`, khuyến nghị `<= 4MB` cho Vercel). |
+| **Collection** | `r2-file-meta` | Auth Only | Lưu mô tả tiếng Việt (`description`) cho từng tệp trên R2, ánh xạ duy nhất theo `r2Key`. |
+| **Collection** | `users` | Auth Only | Tài khoản Admin đăng nhập vào `/admin` và `/admin/r2-files`. |
 
 ### 6.3. JSON Mock Seed Data (Dùng ngay cho Prototype Figma & OpenArtifact)
 
@@ -574,7 +629,7 @@ export interface Project {
     "primaryCtaLabel": "Hồ sơ GitHub",
     "secondaryCtaLabel": "Xem CV",
     "tertiaryCtaLabel": "Thông tin liên hệ",
-    "avatar": { "url": "/media/avatar.webp", "alt": "Ảnh đại diện Tuấn Anh" },
+    "avatar": { "url": "https://pub-example.r2.dev/avatar.webp", "alt": "Ảnh đại diện Bùi Thế Anh" },
     "personalNoteTitle": "Đôi lời gửi người đọc",
     "personalNote": "Chào bạn, cảm ơn đã ghé thăm góc nhỏ này. Tôi tin rằng AI không thay thế tư duy kỹ thuật, mà giúp lập trình viên có thêm thời gian chăm chút từng chi tiết trải nghiệm cho người dùng."
   },
@@ -600,12 +655,15 @@ export interface Project {
     "brandName": "T.Anh // Dev",
     "aboutTitle": "Quy trình Frontend kết hợp AI",
     "aboutSummary": "Không chỉ viết code thuần túy, tôi thiết kế hệ thống UI chuẩn Design Tokens và điều phối các AI coding/design agents để rút ngắn thời gian từ ý tưởng đến sản phẩm thật.",
-    "coreTechStack": ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "Payload CMS", "MongoDB"],
+    "coreTechStack": ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion", "Payload CMS", "MongoDB Atlas", "Cloudflare R2"],
     "aiToolchain": ["Codex", "OpenArtifact", "Figma Bridge", "Thiết kế Prompt"],
     "spotifyBadgeId": "c15237fc5206d23f570839d492859976a55763bb",
-    "contactEmail": "contact.dev@example.com",
-    "locationText": "Việt Nam · Trực tiếp / Từ xa",
-    "availabilityNote": "Sẵn sàng trao đổi về cơ hội thực tập Frontend / Software Engineer hoặc dự án sản phẩm web."
+    "contactEmail": "bui.theanh@outlook.com",
+    "locationText": "TP.HCM · Trực tiếp / Từ xa",
+    "availabilityNote": "Sẵn sàng trao đổi về cơ hội thực tập Frontend / Software Engineer hoặc dự án sản phẩm web.",
+    "socialLinks": [
+      { "platform": "github", "label": "GitHub", "url": "https://github.com/XunNam" }
+    ]
   },
   "projects": [
     {

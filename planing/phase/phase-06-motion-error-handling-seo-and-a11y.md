@@ -1,8 +1,8 @@
-# Phase 06: Framer Motion, Xử lý Lỗi, SEO & Kiểm định Chất lượng MVP
+# Phase 06: Framer Motion, Xử lý Lỗi, SEO, Audit A11y & Deploy Vercel
 
-> **Thuộc lộ trình:** MVP · Giai đoạn 6 / 6 (Hoàn tất MVP Production-Ready)  
-> **Tham chiếu SRS & Backlog:** `FR-10`, `US-19`, `US-20`, SRS Mục 5 (NFR)  
-> **Mục tiêu tăng trưởng:** Nâng cấp trải nghiệm chuyển động bằng Framer Motion tinh tế (tôn trọng `prefers-reduced-motion`), hoàn thiện trang `404` & `error.tsx` khi MongoDB offline, thiết lập SEO Metadata/Open Graph/Robots/Sitemap, và kiểm định toàn bộ tiêu chuẩn Accessibility & Hiệu năng trước khi nghiệm thu MVP.
+> **Thuộc lộ trình:** MVP · Giai đoạn 7 / 7 (Hoàn tất MVP Production-Ready trên Vercel)  
+> **Tham chiếu SRS & Backlog:** `FR-10`, `US-19`, `US-20`, SRS Mục 5  
+> **Mục tiêu tăng trưởng:** Nâng cấp trải nghiệm chuyển động bằng Framer Motion tinh tế (tôn trọng `prefers-reduced-motion`), hoàn thiện trang `404` & `error.tsx`, thiết lập SEO Metadata/Open Graph/Robots/Sitemap, kiểm định Accessibility & Hiệu năng, và **triển khai chính thức lên Vercel kết nối MongoDB Atlas + Cloudflare R2**.
 
 ---
 
@@ -32,8 +32,11 @@
 - Kiểm tra tương phản màu WCAG 2.1 AA (`>= 4.5:1`) cho cả Chế độ Sáng (`Old Paper`) và Chế độ Tối (`Warm Charcoal`).
 - Kiểm tra toàn bộ giao diện **100% Tiếng Việt** không sót chữ tiếng Anh thừa và không lỗi hiển thị dấu.
 - Kiểm tra kịch bản **Ẩn tự động khi dữ liệu CMS trống**: Avatar trống, Lời nhắn trống, Lộ trình công việc trống, dự án thiếu `liveUrl`/`gallery`, CV đã xóa PDF.
-- Kiểm tra kịch bản **Xóa & Chạy lại dự án với MongoDB có sẵn (Fresh Re-clone & Existing DB Reconnect Test):** Thử clone sạch repo vào một thư mục mới (hoặc xóa `.next` & `node_modules`), cài `npm install`, trỏ `.env.local` vào đúng `DATABASE_URI` sẵn có (`mongodb://127.0.0.1:27017/ta-portfolio`) và chạy lại → xác nhận toàn bộ dữ liệu trên `/admin`, `/`, `/projects/[slug]`, `/cv` load thành công ngay lập tức không mất dữ liệu.
-- Kiểm tra Lighthouse / Core Web Vitals trên build production (`npm run build && npm run start`).
+- Kiểm tra kịch bản **Xóa & Chạy lại dự án với MongoDB Atlas & R2 có sẵn (Fresh Re-clone & Existing Cloud DB Reconnect Test):** Thử clone sạch repo vào một thư mục mới (hoặc xóa `.next` & `node_modules`), cài `npm install`, trỏ `.env.local` vào đúng `DATABASE_URI` Atlas & Cloudflare R2 sẵn có và chạy lại → xác nhận toàn bộ dữ liệu trên `/admin`, `/admin/r2-files`, `/`, `/projects/[slug]`, `/cv` load thành công ngay lập tức không mất dữ liệu.
+- **Deploy lên Vercel Production:**
+  - Nhập toàn bộ biến môi trường từ `.env.example` vào **Vercel → Project Settings → Environment Variables** (cập nhật `NEXT_PUBLIC_SITE_URL` sang domain `.vercel.app`).
+  - Kiểm tra kết nối MongoDB Atlas (`0.0.0.0/0` Network Access) và Cloudflare R2 CORS trên domain Production.
+  - Kiểm tra Lighthouse / Core Web Vitals trên URL Vercel thực tế.
 
 ---
 
@@ -59,8 +62,8 @@ ta-portfolio/src/
 - [ ] Tạm dừng dịch vụ MongoDB local → tải `/` không bị crash trắng trang, hiển thị fallback/error boundary rõ ràng; bật lại MongoDB → trang hoạt động bình thường.
 - [ ] Truy cập `/duong-dan-sai` → hiển thị trang `404` Editorial tiếng Việt chuẩn mực.
 - [ ] Truy cập `/robots.txt` và `/sitemap.xml` → thấy `Disallow: /admin` và danh sách URL dự án `published`.
-- [ ] **Nghiệm thu Fresh Re-clone với MongoDB sẵn có:** Cài chạy lại từ thư mục sạch trỏ tới cùng `DATABASE_URI` → `/admin` và toàn bộ trang công khai load đủ dữ liệu tức thì.
-- [ ] Chạy `npx tsc --noEmit` và `npm run build` đạt 0 lỗi, 0 warning nghiêm trọng.
+- [ ] **Nghiệm thu Fresh Re-clone & Vercel Production:** Cài chạy lại từ thư mục sạch trỏ tới cùng Atlas DB + R2 và truy cập bản deploy trên **Vercel** → `/admin`, `/admin/r2-files` và toàn bộ trang công khai load đủ dữ liệu & ảnh/PDF từ R2 tức thì.
+- [ ] Chạy `npx.cmd tsc --noEmit` và `npm.cmd run build` đạt 0 lỗi, 0 warning nghiêm trọng.
 
 ---
 

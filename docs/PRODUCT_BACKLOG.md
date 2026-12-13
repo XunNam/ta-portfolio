@@ -1,7 +1,7 @@
 # Product Backlog & User Stories — Personal Portfolio
 
 > **Tài liệu tham chiếu:** [SRS.md](./SRS.md)  
-> **Mục đích:** Phân rã toàn bộ yêu cầu từ SRS thành **Epic → Feature → User Story** có Acceptance Criteria (AC) kiểm chứng được cả trên **Figma Desktop Prototype** (qua OpenArtifact + Figma Bridge) lẫn **Code Production** (Next.js + Tailwind CSS + Framer Motion + Payload CMS 3.0 + MongoDB local).
+> **Mục đích:** Phân rã toàn bộ yêu cầu từ SRS thành **Epic → Feature → User Story** có Acceptance Criteria (AC) kiểm chứng được cả trên **Figma Desktop Prototype** (qua OpenArtifact + Figma Bridge) lẫn **Code Production** (Next.js + Tailwind CSS + Framer Motion + Payload CMS 3.0 + MongoDB Atlas + Cloudflare R2 + Vercel).
 
 ---
 
@@ -21,7 +21,7 @@
 | `EP-03` | Tactile Bento Overview, Lộ trình công việc & Interactive Modules | `FR-03`, `FR-08`, `FR-11` | `US-05` → `US-08`, `US-23` (5) | **MVP** |
 | `EP-04` | Projects Showcase & Project Detail Case Study | `FR-04`, `FR-05`, `FR-10` | `US-09` → `US-11` (3) | **MVP** |
 | `EP-05` | CV Page & PDF Viewer | `FR-06` | `US-12` → `US-13` (2) | **MVP** |
-| `EP-06` | Payload CMS 3.0 & MongoDB Local Management | `FR-09`, Mục 6 | `US-14` → `US-18`, `US-24` (6) | **MVP** |
+| `EP-06` | Payload CMS 3.0, MongoDB Atlas & R2 Bucket Manager | `FR-09`, `FR-12`, Mục 6 | `US-14` → `US-18`, `US-24` → `US-26` (8) | **MVP** |
 | `EP-07` | Motion, Quality, SEO & Phase 2 Extensions | Mục 1.4, Mục 5 | `US-19` → `US-22` (4) | **MVP (2)** / **Phase 2 (2)** |
 
 ---
@@ -210,18 +210,18 @@
 
 ---
 
-### `EP-06`: Payload CMS 3.0 & MongoDB Local Management
-*Triển khai Backend/CMS tích hợp trong Next.js dùng MongoDB local và Payload Local API.*
+### `EP-06`: Payload CMS 3.0, MongoDB Atlas & Cloudflare R2 Bucket Manager
+*Triển khai Backend/CMS tích hợp trong Next.js dùng MongoDB Atlas, Payload Local API, lưu trữ file trên Cloudflare R2 và trang quản lý R2 File Manager trong `/admin/r2-files`.*
 
-#### Feature 6.1: Cấu hình CMS & Local API (`FR-09`)
+#### Feature 6.1: Cấu hình CMS, Atlas & R2 Storage (`FR-09`)
 
-##### `US-14`: Khởi tạo Payload CMS 3.0 + MongoDB Local & Local API
-- **Mô tả:** As a **Developer / Portfolio Owner**, I want **Payload CMS 3.0 embedded inside the Next.js app connected to local MongoDB**, so that **I can manage all content in `/admin` and query it via type-safe Local API without maintaining a separate backend server**.
+##### `US-14`: Khởi tạo Payload CMS 3.0 + MongoDB Atlas + Cloudflare R2 & Local API
+- **Mô tả:** As a **Developer / Portfolio Owner**, I want **Payload CMS 3.0 embedded inside the Next.js app connected to MongoDB Atlas and Cloudflare R2**, so that **all structured data and media/PDF files persist in the cloud and survive any repo re-clone or Vercel redeployment**.
 - **Độ ưu tiên:** `Must-have (MVP)`
 - **Acceptance Criteria (AC):**
-  - [ ] Cài đặt và cấu hình thành công `payload`, `@payloadcms/next`, `@payloadcms/db-mongodb` kết nối tới `DATABASE_URI` (MongoDB local).
-  - [ ] Truy cập `/admin` hiển thị trang đăng nhập / quản trị Payload CMS; tạo được tài khoản Admin đầu tiên trong collection `users`.
-  - [ ] Các Server Components của Next.js lấy dữ liệu qua `getPayload({ config })` (Local API), không viết REST CRUD API thủ công rời.
+  - [ ] Cài đặt và cấu hình thành công `payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/storage-s3`, `@aws-sdk/client-s3` kết nối tới `DATABASE_URI` (MongoDB Atlas) và Bucket Cloudflare R2.
+  - [ ] Truy cập `/admin` hiển thị trang đăng nhập / quản trị Payload CMS; tài khoản Admin tự đăng ký & cấp quyền quản trị được trong collection `users`.
+  - [ ] Các Server Components của Next.js lấy dữ liệu qua `getPayload({ config })` (Local API), giữ tương thích ngược schema khi nâng cấp.
 - **Prototype Note:** `N/A — Backend/Code-only`.
 
 #### Feature 6.2: Quản lý Nội dung Portfolio & File PDF qua CMS (`FR-06`, `FR-09`)
@@ -268,6 +268,28 @@
   - [ ] Hook `afterChange` và `afterDelete` trên `hero`, `site-settings`, `cv`, `projects`, `experiences` gọi `revalidatePath` cho `/`, `/cv`, và `/projects/[slug]`.
   - [ ] Sau khi sửa tiêu đề Hero hoặc thay file PDF CV trong `/admin`, tải lại trang công khai thấy ngay nội dung mới.
 - **Prototype Note:** `N/A — Backend/Code-only`.
+
+#### Feature 6.3: Trang Quản lý Tệp Cloudflare R2 trong CMS Admin (`FR-12`)
+
+##### `US-25`: Liệt kê, Tìm kiếm, Lọc ngày giờ, Sắp xếp & Mở công khai các tệp trên R2 Bucket
+- **Mô tả:** As a **Portfolio Owner**, I want **a dedicated R2 File Manager view inside `/admin/r2-files` that lists all objects on my Cloudflare R2 bucket with search, date/time filter, alphabetical sorting, and public link access**, so that **I can audit and open every uploaded asset directly from the CMS**.
+- **Độ ưu tiên:** `Must-have (MVP)`
+- **Acceptance Criteria (AC):**
+  - [ ] Chỉ Admin đã đăng nhập `/admin` mới truy cập được `/admin/r2-files` (có liên kết trong sidebar của `/admin`).
+  - [ ] Danh sách lấy trực tiếp từ R2 qua `ListObjectsV2Command`, ghép mô tả tiếng Việt từ `r2-file-meta` theo `r2Key`.
+  - [ ] Tìm kiếm theo tên tệp, lọc theo khoảng ngày/giờ upload (`LastModified`), và sắp xếp theo bảng chữ cái (`A → Z`, `Z → A`, `Mới nhất`).
+  - [ ] Bấm vào tên tệp mở tab mới dẫn tới liên kết công khai của tệp trên R2 Bucket.
+- **Prototype Note:** `N/A — Admin CMS UI (tham chiếu thiết kế Payload Admin)`.
+
+##### `US-26`: Xem/Sửa thông tin tệp R2, Đổi tên an toàn (không mất mô tả) & Xóa tệp khỏi R2
+- **Mô tả:** As a **Portfolio Owner**, I want **responsive action controls on every R2 file to inspect details, edit the Vietnamese description, safely rename the file without losing its description or leaving orphan DB records, and delete files from R2**, so that **my cloud storage and MongoDB Atlas stay 100% in sync**.
+- **Độ ưu tiên:** `Must-have (MVP)`
+- **Acceptance Criteria (AC):**
+  - [ ] Desktop hiển thị các nút `Xem thông tin`, `Đổi tên`, `Xóa` ngang hàng trên từng dòng; màn hình nhỏ (`< 768px`) gom vào menu tùy chọn (`⋯`).
+  - [ ] Modal **Xem thông tin tệp** hiển thị: Tên tệp (sửa được trực tiếp tại đây), Thời gian upload (từ R2 `LastModified`), Mô tả tệp (tiếng Việt, có thể để trống), Liên kết công khai R2 (chỉ xem, không sửa).
+  - [ ] Đổi tên thực hiện theo luồng 4 bước (`HeadObject` kiểm tra trùng → `CopyObject` sang tên mới → cập nhật trực tiếp `r2Key` trên đúng `_id` của `r2-file-meta` & `media`/`documents`, có Rollback nếu DB lỗi → `DeleteObject` tên cũ) đảm bảo **không mất mô tả và không để lại bản ghi mồ côi**.
+  - [ ] Xóa tệp xác nhận trước khi xóa trên R2 (`DeleteObject`) và xóa bản ghi `r2-file-meta` tương ứng.
+- **Prototype Note:** `N/A — Admin CMS UI`.
 
 ---
 

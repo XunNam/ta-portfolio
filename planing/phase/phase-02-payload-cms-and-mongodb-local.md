@@ -1,45 +1,46 @@
-# Phase 02: Tích hợp Payload CMS 3.0, MongoDB Local & Local API
+# Phase 02: Tích hợp Payload CMS 3.0, MongoDB Atlas & Cloudflare R2 Storage
 
-> **Thuộc lộ trình:** MVP · Giai đoạn 2 / 6  
+> **Thuộc lộ trình:** MVP · Giai đoạn 2 / 7  
 > **Tham chiếu SRS & Backlog:** `FR-09`, `US-14`, `US-15`, `US-16`, `US-17`, `US-18`, `US-24`, SRS Mục 6  
-> **Mục tiêu tăng trưởng:** Trang quản trị `/admin` của Payload CMS 3.0 chạy trực tiếp trong repo Next.js, kết nối MongoDB local, quản lý đầy đủ dữ liệu Portfolio (bao gồm Ảnh đại diện Hero, Lời nhắn cá nhân, Lộ trình công việc và Upload/Xóa file PDF CV), có lớp `Local API` an toàn và script seed dữ liệu mẫu 100% Tiếng Việt.
+> **Mục tiêu tăng trưởng:** Trang quản trị `/admin` của Payload CMS 3.0 chạy trực tiếp trong Next.js, kết nối **MongoDB Atlas** (cố định DB `ta-portfolio`) và **Cloudflare R2 Bucket** (`@payloadcms/storage-s3`), quản lý đầy đủ nội dung Portfolio & file upload trên Cloud, kèm `Local API` an toàn và script seed idempotent dùng thông tin thật của **Bùi Thế Anh**.
 
 ---
 
 ## 1. Phạm vi công việc chi tiết
 
-### 1.1. Cài đặt & Cấu hình Payload CMS 3.0 + MongoDB Local
-- Cài đặt: `payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/richtext-lexical`, `sharp` (nếu cần xử lý ảnh upload).
-- Tạo `.env.example` (commit lên Git) và `.env.local` (KHÔNG commit):
-  - `DATABASE_URI=mongodb://127.0.0.1:27017/ta-portfolio` *(cố định tên DB cụ thể để đảm bảo mọi lần xóa/chạy lại dự án đều trỏ đúng dữ liệu cũ)*
-  - `PAYLOAD_SECRET=<chuỗi bí mật>`
-  - `NEXT_PUBLIC_SITE_URL=http://localhost:3000`
-  - *(Tùy chọn bền vững ngoài thư mục repo)* `MEDIA_STATIC_DIR` và `DOCUMENTS_STATIC_DIR` (mặc định `./public/media` và `./public/documents`).
-- Cấu hình `next.config.ts` bọc bởi `withPayload(...)` và thiết lập route `/admin` (`src/app/(payload)/admin/[[...segments]]/page.tsx`) + route API nội bộ Payload (`/api/[...slug]/route.ts`).
+### 1.1. Cài đặt & Cấu hình Payload CMS 3.0 + MongoDB Atlas + Cloudflare R2
+- Cài đặt local dependencies: `payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/storage-s3`, `@aws-sdk/client-s3`, `@payloadcms/richtext-lexical`, `sharp`.
+- Sử dụng mẫu [`.env.example`](../../.env.example) để hướng dẫn cấu hình `.env.local` (KHÔNG commit):
+  - `DATABASE_URI=mongodb+srv://.../ta-portfolio?...` *(cố định tên DB `ta-portfolio` trên MongoDB Atlas)*
+  - `PAYLOAD_SECRET`, `NEXT_PUBLIC_SITE_URL`
+  - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`, `R2_PUBLIC_URL`
+- Cấu hình `next.config.ts` bọc bởi `withPayload(...)`, đồng thời thêm `images.remotePatterns` cho phép `next/image` tải ảnh từ `R2_PUBLIC_URL` (domain `.r2.dev` hoặc custom domain).
+- Tạo route `/admin` (`src/app/(payload)/admin/[[...segments]]/page.tsx`) + Payload REST/GraphQL endpoints (`/api/[...slug]/route.ts`).
 
-### 1.2. Định nghĩa Globals & Collections (Đồng bộ SRS Mục 6)
+### 1.2. Định nghĩa Globals, Collections & Cloudflare R2 Adapter (Đồng bộ SRS Mục 6)
+- **Plugin Storage (`@payloadcms/storage-s3`):** Gắn cho 2 collection `media` và `documents`, cấu hình `endpoint: process.env.R2_ENDPOINT`, `region: 'auto'`, `forcePathStyle: true` (hoặc chuẩn R2 S3), trả về URL công khai dựa trên `R2_PUBLIC_URL`.
 - **3 Globals (`src/payload/globals/`):**
-  1. `Hero.ts` (`slug: 'hero'`): `availabilityText`, `headline`, `subheadline`, `primaryCtaLabel`, `secondaryCtaLabel`, `tertiaryCtaLabel`, **`avatar` (upload relation tới `media`)**, **`personalNoteTitle`**, **`personalNote`**.
-  2. `SiteSettings.ts` (`slug: 'site-settings'`): `brandName`, `roleTitle`, `aboutTitle`, `aboutSummary`, `aiWorkflowSteps` (array), `coreTechStack` (array), `aiToolchain` (array), `spotifyBadgeId`, `contactEmail`, `locationText`, `availabilityNote`, `socialLinks` (array), `seoDefaultDescription`.
-  3. `CV.ts` (`slug: 'cv'`): `pageTitle`, `pageSubtitle`, `pdfDocument` (upload relation tới `documents`, cho phép gắn hoặc xóa/để trống).
-- **5 Collections (`src/payload/collections/`):**
-  1. `Users.ts` (`slug: 'users'`): `auth: true` cho tài khoản Admin.
+  1. `Hero.ts` (`slug: 'hero'`): `availabilityText`, `headline`, `subheadline`, `primaryCtaLabel`, `secondaryCtaLabel`, `tertiaryCtaLabel`, **`avatar` (relation tới `media`)**, **`personalNoteTitle`**, **`personalNote`**.
+  2. `SiteSettings.ts` (`slug: 'site-settings'`): `brandName` (`T.Anh // Dev`), `roleTitle`, `aboutTitle`, `aboutSummary`, `aiWorkflowSteps`, `coreTechStack`, `aiToolchain`, `spotifyBadgeId`, `contactEmail` (`bui.theanh@outlook.com`), `locationText` (`TP.HCM`), `availabilityNote`, `socialLinks` (`https://github.com/XunNam`, ...), `seoDefaultDescription`.
+  3. `CV.ts` (`slug: 'cv'`): `pageTitle`, `pageSubtitle`, `pdfDocument` (relation tới `documents`, có thể gắn hoặc gỡ/xóa).
+- **6 Collections (`src/payload/collections/`):**
+  1. `Users.ts` (`slug: 'users'`): `auth: true`, hỗ trợ chủ sở hữu tự tạo tài khoản Admin đầu tiên trên UI `/admin` và tạo/cấp quyền thêm tài khoản khác nếu cần.
   2. `Projects.ts` (`slug: 'projects'`): `slug` (unique), `title`, `summary`, `status` (`draft`/`published`), `featured`, `sortOrder`, `role`, `year`, `liveUrl`, `githubUrl`, `coverImage`, `gallery`, `techStack`, `aiTools`, `problem`, `solution`, `aiWorkflowNote`.
-  3. `Experiences.ts` (`slug: 'experiences'`): `role`, `organization`, `startDate` (`MM/YYYY`), `endDate` (`MM/YYYY`), `isCurrent` (checkbox → hiển thị `"Đến nay"`), `description`, `status` (`draft`/`published`), `sortOrder`.
-  4. `Media.ts` (`slug: 'media'`): Upload ảnh lưu local tại `public/media`, validate `image/jpeg`, `image/png`, `image/webp`, `image/avif` (`<= 5MB`), trường `alt` bắt buộc.
-  5. `Documents.ts` (`slug: 'documents'`): Upload PDF lưu local tại `public/documents`, validate chỉ nhận `application/pdf` (`<= 10MB`), hỗ trợ Upload mới / Thay thế / Xóa hẳn file PDF.
+  3. `Experiences.ts` (`slug: 'experiences'`): `role`, `organization`, `startDate`, `endDate`, `isCurrent` (hiển thị `"Đến nay"`), `description`, `status` (`draft`/`published`), `sortOrder`.
+  4. `Media.ts` (`slug: 'media'`): Upload ảnh lên **Cloudflare R2**, validate `image/jpeg`, `image/png`, `image/webp`, `image/avif` (`<= 4MB` tối ưu cho Vercel Serverless), trường `alt` bắt buộc.
+  5. `Documents.ts` (`slug: 'documents'`): Upload PDF lên **Cloudflare R2**, validate chỉ nhận `application/pdf` (`<= 4MB` trên Vercel Serverless, hỗ trợ Upload mới / Thay thế / Xóa khỏi R2).
+  6. `R2FileMeta.ts` (`slug: 'r2-file-meta'`): Lưu metadata bổ sung bằng tiếng Việt cho mỗi object trên R2 (`r2Key` unique & indexed, `description` optional) — phục vụ Phase 02B.
 
-### 1.3. Revalidation Hooks, TypeScript Interfaces & Local API Layer
-- Tạo `src/payload/hooks/revalidate.ts`: hook `afterChange` và `afterDelete` gọi `revalidatePath('/')`, `revalidatePath('/cv')`, và `revalidatePath('/projects/[slug]')`.
-- Tạo `src/types/portfolio.ts` đồng bộ 1-1 với SRS Mục 6.1.
-- Tạo `src/lib/cms.ts`: bọc `getPayload({ config })` với `try/catch` (Graceful Degradation khi MongoDB local chưa chạy → trả về kết quả kèm flag lỗi kết nối thay vì làm crash toàn trang).
-- Tạo `src/scripts/seed.ts`: Script seed dữ liệu mẫu 100% Tiếng Việt (Hero, SiteSettings, 2 Projects mẫu `PaperOS` & `TokenCraft`, 3 Experiences mẫu có mốc `"Đến nay"`).
+### 1.3. Revalidation Hooks, Local API Layer & Idempotent Seed
+- `src/payload/hooks/revalidate.ts`: hook `afterChange` và `afterDelete` gọi `revalidatePath('/')`, `revalidatePath('/cv')`, và `revalidatePath('/projects/[slug]')`.
+- `src/types/portfolio.ts`: Đồng bộ 1-1 với SRS Mục 6.1 (kèm `R2FileMeta` & `R2ObjectItem`).
+- `src/lib/cms.ts`: Bọc `getPayload({ config })` với `try/catch` (Graceful Degradation khi DB gặp sự cố tạm thời) + defensive normalization (`??`, `?.`).
+- `src/scripts/seed.ts`: Script seed **idempotent** (chỉ chèn khi chưa có dữ liệu, không bao giờ ghi đè bản ghi đã tồn tại) dùng thông tin thật của **Bùi Thế Anh** (`T.Anh // Dev`, `bui.theanh@outlook.com`, `https://github.com/XunNam`, `TP.HCM`).
 
-### 1.4. Quy tắc Tương thích ngược MongoDB & Khôi phục Tức thì (Zero-Data-Loss Re-bootstrap)
-- **Không tự động sửa/xóa DB lúc khởi động:** Ứng dụng Next.js & Payload tuyệt đối không drop collection, không chạy seed tự động khi start server. Script `seed.ts` phải **idempotent** (chỉ chèn khi collection/global chưa có dữ liệu; không ghi đè dữ liệu hiện hữu của người dùng).
-- **Schema tương thích ngược:** Cố định toàn bộ slug (`hero`, `site-settings`, `cv`, `users`, `projects`, `experiences`, `media`, `documents`) và tên field cốt lõi. Mọi field mới thêm trong tương lai phải khai báo `required: false` hoặc có `defaultValue` hợp lệ.
-- **Lưu trữ file upload bền vững:** `Media.ts` và `Documents.ts` đọc `process.env.MEDIA_STATIC_DIR || 'public/media'` và `process.env.DOCUMENTS_STATIC_DIR || 'public/documents'`, cho phép trỏ ra thư mục cố định bên ngoài repo để không mất ảnh/PDF khi xóa & clone lại thư mục dự án.
-- **Defensive Local API:** `src/lib/cms.ts` luôn dùng `??` / `?.` chuẩn hóa giá trị trả về từ document cũ thiếu field mới, đảm bảo không lỗi runtime.
+### 1.4. Quy tắc Tương thích ngược MongoDB Atlas & Khôi phục Tức thì (Zero-Data-Loss Re-bootstrap)
+- **Không tự động sửa/xóa DB lúc khởi động:** App tuyệt đối không drop collection và không chạy seed tự động khi start server.
+- **Schema tương thích ngược:** Cố định slug của toàn bộ Globals & Collections; mọi field thêm mới về sau phải là `required: false` hoặc có `defaultValue` hợp lệ.
+- **Khôi phục tức thì:** Vì cả dữ liệu cấu trúc (MongoDB Atlas) lẫn ảnh/PDF (Cloudflare R2) đều nằm trên Cloud, khi xóa thư mục code, clone lại, cài `npm install`, điền `.env.local` và chạy lại (hoặc deploy lên Vercel), toàn bộ user Admin, nội dung CMS và file media/CV đều load thành công ngay lập tức.
 
 ---
 
@@ -47,25 +48,18 @@
 
 ```text
 ta-portfolio/
-├── .env.example
-├── next.config.ts
+├── next.config.ts                  # withPayload + remotePatterns cho R2
 ├── src/
 │   ├── types/portfolio.ts
-│   ├── lib/cms.ts
-│   ├── scripts/seed.ts
+│   ├── lib/
+│   │   ├── cms.ts                  # Payload Local API wrapper
+│   │   └── r2.ts                   # S3Client dùng chung cho Cloudflare R2
+│   ├── scripts/seed.ts             # Idempotent seed script
 │   ├── payload/
 │   │   ├── payload.config.ts
 │   │   ├── hooks/revalidate.ts
-│   │   ├── globals/
-│   │   │   ├── Hero.ts
-│   │   │   ├── SiteSettings.ts
-│   │   │   └── CV.ts
-│   │   └── collections/
-│   │       ├── Users.ts
-│   │       ├── Projects.ts
-│   │       ├── Experiences.ts
-│   │       ├── Media.ts
-│   │       └── Documents.ts
+│   │   ├── globals/{Hero,SiteSettings,CV}.ts
+│   │   └── collections/{Users,Projects,Experiences,Media,Documents,R2FileMeta}.ts
 │   └── app/(payload)/...
 ```
 
@@ -73,13 +67,12 @@ ta-portfolio/
 
 ## 3. Verification Checklist (Bắt buộc kiểm tra trước khi Commit)
 
-- [ ] MongoDB local đang chạy (`mongodb://127.0.0.1:27017`).
-- [ ] Truy cập `http://localhost:3000/admin` mở được giao diện Payload CMS 3.0 và tạo được tài khoản Admin đầu tiên.
-- [ ] Chạy script seed thành công: tạo đủ dữ liệu Hero, SiteSettings, Experiences (có mốc `isCurrent: true`), và Projects.
-- [ ] Kiểm tra Validation upload: upload file `.jpg`/`.png` vào `documents` bị từ chối; upload file `.pdf` `<= 10MB` thành công và xóa lại được.
-- [ ] Chỉnh sửa 1 trường trong `Hero` hoặc `Experiences` và kiểm tra log revalidation chạy không lỗi.
-- [ ] **Kiểm thử Re-bootstrap với DB có sẵn:** Dừng server, xóa `.next` (hoặc thử kết nối từ bản clone sạch thứ 2 cùng `DATABASE_URI=mongodb://127.0.0.1:27017/ta-portfolio`) → khởi động lại thấy `/admin` đăng nhập được bằng user cũ và toàn bộ dữ liệu CMS load lên ngay lập tức không bị ghi đè.
-- [ ] `npx tsc --noEmit` và `npm run build` đạt 0 lỗi; `.env.local` không nằm trong danh sách `git status`.
+- [ ] Cấu hình xong `.env.local` trỏ tới **MongoDB Atlas (`ta-portfolio`)** và **Cloudflare R2 Bucket**.
+- [ ] Truy cập `http://localhost:3000/admin`, tự tạo tài khoản Admin đầu tiên thành công trong collection `users` trên MongoDB Atlas.
+- [ ] Chạy `seed.ts` (hoặc nhập thử dữ liệu): hiển thị đủ Hero (`Bùi Thế Anh`), SiteSettings (`bui.theanh@outlook.com`, `github.com/XunNam`, `TP.HCM`), Experiences, Projects.
+- [ ] Upload thử 1 ảnh vào `media` và 1 PDF (`<= 4MB`) vào `documents`: kiểm tra file xuất hiện trên **Cloudflare R2 Bucket** và mở được qua `R2_PUBLIC_URL`; file sai định dạng PDF bị từ chối.
+- [ ] **Kiểm thử Re-bootstrap với Atlas có sẵn:** Dừng server, xóa `.next` và thử kết nối lại → `/admin` đăng nhập bằng tài khoản cũ và toàn bộ dữ liệu + link R2 load lên ngay lập tức không bị ghi đè.
+- [ ] `npx.cmd tsc --noEmit` và `npm.cmd run build` đạt 0 lỗi; `.env.local` không nằm trong `git status`.
 
 ---
 
@@ -88,6 +81,6 @@ ta-portfolio/
 ```powershell
 git status
 git add -A
-git commit -m "feat(cms): integrate Payload CMS 3.0 with MongoDB local and data layer" -m "Tich hop Payload CMS 3.0 trong Next.js (/admin) ket noi MongoDB local; dinh nghia 3 Globals (hero kem avatar & loi nhan, site-settings, cv) va 5 Collections (users, projects, experiences, media, documents chi nhan PDF); bo sung hooks revalidatePath, Local API wrapper va script seed tieng Viet (FR-09, US-14..US-18, US-24)."
+git commit -m "feat(cms): integrate Payload CMS 3.0 with MongoDB Atlas and Cloudflare R2" -m "Tich hop Payload CMS 3.0 (/admin) ket noi MongoDB Atlas (db ta-portfolio) va Cloudflare R2 (@payloadcms/storage-s3); dinh nghia 3 Globals, 6 Collections (gom experiences va r2-file-meta), revalidation hooks, Local API an toan va idempotent seed (FR-09, US-14..US-18, US-24)."
 git push origin main
 ```
