@@ -1,16 +1,13 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { Download, ExternalLink, FileX2 } from 'lucide-react';
-import {
-  formatDateVi,
-  formatFileSize,
-  PDFViewerFrame,
-} from '@/components/cv/PDFViewerFrame';
+import { PDFViewerFrame } from '@/components/cv/PDFViewerFrame';
 import { BentoCard } from '@/components/ui/BentoCard';
 import { Button } from '@/components/ui/Button';
 import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
 import { getCVData } from '@/lib/cms';
+import { formatDateVi, formatFileSize } from '@/lib/format';
 import { hasRichTextContent, richTextToPlainText } from '@/payload/utils/richText';
 
 export const dynamic = 'force-dynamic';

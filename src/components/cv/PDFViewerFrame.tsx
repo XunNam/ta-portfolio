@@ -3,27 +3,11 @@
 import React, { useState } from 'react';
 import { Download, ExternalLink, FileText } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
+import { formatDateVi, formatFileSize } from '@/lib/format';
 import type { DocumentMedia } from '@/types/portfolio';
 
 export interface PDFViewerFrameProps {
   pdfDocument: DocumentMedia;
-}
-
-export function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '—';
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(0)} KB`;
-  return `${(kb / 1024).toFixed(2)} MB`;
-}
-
-export function formatDateVi(isoString: string): string {
-  const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return '—';
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(d);
 }
 
 export function PDFViewerFrame({ pdfDocument }: PDFViewerFrameProps) {
