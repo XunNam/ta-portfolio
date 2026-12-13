@@ -2,6 +2,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { getPayload } from 'payload';
 import { plainTextToLexical } from '../payload/utils/richText';
+import { stringsToOrderedTags } from '../payload/utils/tags';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 
@@ -90,7 +91,7 @@ async function runSeed() {
             ),
           },
         ],
-        coreTechStack: [
+        coreTechStack: stringsToOrderedTags([
           'Next.js',
           'TypeScript',
           'Tailwind CSS',
@@ -98,8 +99,13 @@ async function runSeed() {
           'Payload CMS',
           'MongoDB Atlas',
           'Cloudflare R2',
-        ],
-        aiToolchain: ['Codex', 'OpenArtifact', 'Figma Bridge', 'Thiết kế Prompt'],
+        ]),
+        aiToolchain: stringsToOrderedTags([
+          'Codex',
+          'OpenArtifact',
+          'Figma Bridge',
+          'Thiết kế Prompt',
+        ]),
         spotifyBadgeId: 'c15237fc5206d23f570839d492859976a55763bb',
         contactEmail: 'bui.theanh@outlook.com',
         locationText: 'TP.HCM · Trực tiếp / Từ xa',
@@ -211,8 +217,8 @@ async function runSeed() {
         role: 'Design Engineer',
         year: '2026',
         githubUrl: 'https://github.com/XunNam',
-        techStack: ['Next.js', 'Tailwind CSS', 'Framer Motion'],
-        aiTools: ['Codex', 'Figma Bridge'],
+        techStack: stringsToOrderedTags(['Next.js', 'Tailwind CSS', 'Framer Motion']),
+        aiTools: stringsToOrderedTags(['Codex', 'Figma Bridge']),
         problem: plainTextToLexical(
           'Các công cụ quản lý công việc phổ biến thường quá rối mắt với nhiều menu lồng nhau, làm gián đoạn mạch tập trung khi lập trình.',
         ),
@@ -235,8 +241,8 @@ async function runSeed() {
         role: 'Lập trình viên Frontend',
         year: '2025',
         githubUrl: 'https://github.com/XunNam',
-        techStack: ['React', 'TypeScript', 'Vite'],
-        aiTools: ['Rà soát Spec với AI'],
+        techStack: stringsToOrderedTags(['React', 'TypeScript', 'Vite']),
+        aiTools: stringsToOrderedTags(['Rà soát Spec với AI']),
         problem: plainTextToLexical(
           'Khi thiết kế đồng thời Light Mode nền giấy ấm và Dark Mode than ấm, việc đảm bảo độ tương phản chữ/nền thủ công dễ sai sót.',
         ),

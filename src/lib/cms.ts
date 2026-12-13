@@ -13,6 +13,7 @@ import type {
   SocialLinkItem,
 } from '@/types/portfolio';
 import { hasRichTextContent, isLexicalState } from '@/payload/utils/richText';
+import { normalizeOrderedTagLabels } from '@/payload/utils/tags';
 
 async function getSafePayload(): Promise<Payload | null> {
   try {
@@ -31,11 +32,6 @@ function asOptionalString(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function asStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
 }
 
 function asRichText(value: unknown): RichTextValue {
@@ -110,8 +106,8 @@ function normalizeProject(doc: Record<string, unknown>): Project {
     githubUrl: asOptionalString(doc.githubUrl),
     coverImage: normalizeImageMedia(doc.coverImage),
     gallery: gallery.length > 0 ? gallery : undefined,
-    techStack: asStringArray(doc.techStack),
-    aiTools: asStringArray(doc.aiTools),
+    techStack: normalizeOrderedTagLabels(doc.techStack),
+    aiTools: normalizeOrderedTagLabels(doc.aiTools),
     problem: asRichText(doc.problem) ?? '',
     solution: asRichText(doc.solution) ?? '',
     aiWorkflowNote: asRichText(doc.aiWorkflowNote),
@@ -209,8 +205,8 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
       aboutTitle: asString(doc?.aboutTitle, 'Quy trình Frontend kết hợp AI'),
       aboutSummary: asRichText(doc?.aboutSummary) ?? '',
       aiWorkflowSteps,
-      coreTechStack: asStringArray(doc?.coreTechStack),
-      aiToolchain: asStringArray(doc?.aiToolchain),
+      coreTechStack: normalizeOrderedTagLabels(doc?.coreTechStack),
+      aiToolchain: normalizeOrderedTagLabels(doc?.aiToolchain),
       spotifyBadgeId: asOptionalString(doc?.spotifyBadgeId),
       contactEmail: asString(doc?.contactEmail, 'bui.theanh@outlook.com'),
       locationText: asString(doc?.locationText, 'TP.HCM · Trực tiếp / Từ xa'),

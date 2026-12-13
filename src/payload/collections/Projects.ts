@@ -4,6 +4,7 @@ import {
   createRevalidateDeleteHook,
 } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
+import { createOrderedTagArrayField } from '../utils/tags';
 
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -139,20 +140,18 @@ export const Projects: CollectionConfig = {
         },
       ],
     },
-    {
+    createOrderedTagArrayField({
       name: 'techStack',
       label: 'Công nghệ sử dụng',
-      type: 'text',
-      hasMany: true,
-      required: false,
-    },
-    {
+      singularLabel: 'Công nghệ',
+      pluralLabel: 'Công nghệ',
+    }),
+    createOrderedTagArrayField({
       name: 'aiTools',
       label: 'Công cụ AI sử dụng',
-      type: 'text',
-      hasMany: true,
-      required: false,
-    },
+      singularLabel: 'Công cụ AI',
+      pluralLabel: 'Công cụ AI',
+    }),
     {
       name: 'problem',
       label: 'Bài toán & Bối cảnh (Problem)',

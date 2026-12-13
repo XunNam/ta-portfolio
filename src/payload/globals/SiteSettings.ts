@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
+import { createOrderedTagArrayField } from '../utils/tags';
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -77,20 +78,18 @@ export const SiteSettings: GlobalConfig = {
         },
       ],
     },
-    {
+    createOrderedTagArrayField({
       name: 'coreTechStack',
       label: 'Công nghệ cốt lõi (Tech Stack)',
-      type: 'text',
-      hasMany: true,
-      required: false,
-    },
-    {
+      singularLabel: 'Công nghệ',
+      pluralLabel: 'Công nghệ',
+    }),
+    createOrderedTagArrayField({
       name: 'aiToolchain',
       label: 'Bộ công cụ AI (AI Toolchain)',
-      type: 'text',
-      hasMany: true,
-      required: false,
-    },
+      singularLabel: 'Công cụ AI',
+      pluralLabel: 'Bộ công cụ AI',
+    }),
     {
       name: 'spotifyBadgeId',
       label: 'Spotify Stats Badge ID',
