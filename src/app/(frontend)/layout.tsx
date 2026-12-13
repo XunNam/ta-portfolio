@@ -4,6 +4,7 @@ import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import '../globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { getPublishedExperiences, getSiteSettings } from '@/lib/cms';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin', 'vietnamese'],
@@ -26,7 +27,7 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'T.Anh // Dev — Kỹ sư Phần mềm & Lập trình Frontend Ứng dụng AI',
   description:
-    'Portfolio cá nhân theo phong cách Swiss Editorial & Tactile Bento. Thiết kế và phát triển sản phẩm web bằng Next.js, Tailwind CSS, Framer Motion và Payload CMS.',
+    'Portfolio cá nhân của Bùi Thế Anh theo phong cách Swiss Editorial & Tactile Bento. Thiết kế và phát triển sản phẩm web bằng Next.js, Tailwind CSS, Framer Motion và Payload CMS.',
 };
 
 const THEME_INIT_SCRIPT = `
@@ -42,11 +43,22 @@ const THEME_INIT_SCRIPT = `
 })();
 `;
 
-export default function FrontendLayout({
+export default async function FrontendLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [siteSettings, experiences] = await Promise.all([
+    getSiteSettings(),
+    getPublishedExperiences(),
+  ]);
+
+  const brandName = siteSettings?.brandName?.trim() || 'T.Anh // Dev';
+  const githubUrl =
+    siteSettings?.socialLinks?.find((item) => item.platform === 'github')?.url?.trim() ||
+    'https://github.com/XunNam';
+  const showTimelineLink = experiences.length > 0;
+
   return (
     <html
       lang="vi"
@@ -60,9 +72,13 @@ export default function FrontendLayout({
         id="top"
         className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans antialiased selection:bg-[var(--accent-primary)] selection:text-[var(--accent-primary-fg)]"
       >
-        <Navbar />
+        <Navbar
+          brandName={brandName}
+          githubUrl={githubUrl}
+          showTimelineLink={showTimelineLink}
+        />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer brandName={brandName} githubUrl={githubUrl} />
       </body>
     </html>
   );
