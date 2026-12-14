@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CardReveal } from '@/components/ui/MotionPrimitives';
 import {
   BENTO_GRID_GAP,
   BENTO_GRID_ROW_UNIT,
@@ -173,7 +174,8 @@ export function BentoGridStatic({ layoutConfig, cards }: BentoGridStaticProps) {
       for (const item of activeMultiColItems) {
         const el = contentRefs.current[item.i];
         if (!el) continue;
-        const height = Math.ceil(el.getBoundingClientRect().height);
+        // Dùng offsetHeight để lấy chiều cao layout gốc, không bị ảnh hưởng bởi transform: scale() của CardReveal
+        const height = Math.ceil(el.offsetHeight);
         if (height > 0) {
           nextSpans[item.i] = Math.max(
             8,
@@ -279,10 +281,14 @@ export function BentoGridStatic({ layoutConfig, cards }: BentoGridStaticProps) {
   if (viewport === 'sm') {
     return (
       <div className="flex flex-col gap-4">
-        {mobileItems.map((item) => {
+        {mobileItems.map((item, index) => {
           const content = cards[item.i];
           if (!content) return null;
-          return <div key={item.i}>{content}</div>;
+          return (
+            <CardReveal key={item.i} delay={Math.min(index * 0.04, 0.12)}>
+              {content}
+            </CardReveal>
+          );
         })}
       </div>
     );
@@ -300,7 +306,7 @@ export function BentoGridStatic({ layoutConfig, cards }: BentoGridStaticProps) {
           : `grid ${gridColsClass} gap-4 items-start`
       }
     >
-      {resolvedMultiColItems.map((item) => {
+      {resolvedMultiColItems.map((item, index) => {
         const content = cards[item.i];
         if (!content) return null;
 
@@ -325,16 +331,22 @@ export function BentoGridStatic({ layoutConfig, cards }: BentoGridStaticProps) {
                   : undefined
             }
           >
-            <div
-              ref={(node) => {
-                contentRefs.current[item.i] = node;
-              }}
-              className={
-                !layoutConfig.autoHeight ? 'h-full bento-stretch-card' : undefined
-              }
+            <CardReveal
+              delay={(index % 3) * 0.05}
+              className={!layoutConfig.autoHeight ? 'h-full' : undefined}
+              innerClassName={!layoutConfig.autoHeight ? 'h-full' : undefined}
             >
-              {content}
-            </div>
+              <div
+                ref={(node) => {
+                  contentRefs.current[item.i] = node;
+                }}
+                className={
+                  !layoutConfig.autoHeight ? 'h-full bento-stretch-card' : undefined
+                }
+              >
+                {content}
+              </div>
+            </CardReveal>
           </div>
         );
       })}

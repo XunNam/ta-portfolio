@@ -38,7 +38,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
   return (
     <Link
       href={`/projects/${encodeURIComponent(project.slug)}`}
-      className="group bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[12px] overflow-hidden flex flex-col hover:border-[var(--border-strong)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] focus-visible:outline-offset-2"
+      className="group h-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[12px] overflow-hidden flex flex-col hover:border-[var(--border-strong)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] focus-visible:outline-offset-2"
     >
       {/* OS Header Bar */}
       <div className="bg-[var(--bg-surface-elevated)] border-b border-[var(--border-hairline)] px-4 py-2.5 flex items-center justify-between gap-3">

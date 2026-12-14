@@ -1,4 +1,5 @@
 import React from 'react';
+import { CardReveal } from '@/components/ui/MotionPrimitives';
 import { RichTextContent } from '@/components/ui/RichTextContent';
 import { Tag } from '@/components/ui/Tag';
 import { hasRichTextContent } from '@/payload/utils/richText';
@@ -62,33 +63,35 @@ export function TimelineSection({ experiences }: TimelineSectionProps) {
                 }`}
               />
 
-              <article className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[12px] p-4 md:p-6 hover:border-[var(--border-strong)] transition-colors duration-150">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-[12px] font-medium text-[var(--text-secondary)]">
-                      {formatRangeLabel(exp)}
+              <CardReveal delay={Math.min(index * 0.04, 0.16)}>
+                <article className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[12px] p-4 md:p-6 hover:border-[var(--border-strong)] transition-colors duration-150">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-mono text-[12px] font-medium text-[var(--text-secondary)]">
+                        {formatRangeLabel(exp)}
+                      </span>
+                      {isOngoing && <Tag variant="status-dot">Đến nay</Tag>}
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      {String(index + 1).padStart(2, '0')}
                     </span>
-                    {isOngoing && <Tag variant="status-dot">Đến nay</Tag>}
                   </div>
-                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                </div>
 
-                <h3 className="font-display font-semibold text-[18px] md:text-[20px] leading-[1.35] text-[var(--text-primary)]">
-                  {exp.role}
-                </h3>
-                <p className="mt-1 font-mono text-[13px] font-medium text-[var(--accent-primary)]">
-                  {exp.organization}
-                </p>
+                  <h3 className="font-display font-semibold text-[18px] md:text-[20px] leading-[1.35] text-[var(--text-primary)]">
+                    {exp.role}
+                  </h3>
+                  <p className="mt-1 font-mono text-[13px] font-medium text-[var(--accent-primary)]">
+                    {exp.organization}
+                  </p>
 
-                {hasDescription && (
-                  <RichTextContent
-                    content={exp.description}
-                    className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)]"
-                  />
-                )}
-              </article>
+                  {hasDescription && (
+                    <RichTextContent
+                      content={exp.description}
+                      className="mt-3 text-[15px] leading-[1.6] text-[var(--text-secondary)]"
+                    />
+                  )}
+                </article>
+              </CardReveal>
             </li>
           );
         })}
