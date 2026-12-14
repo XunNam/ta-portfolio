@@ -321,7 +321,7 @@ export function BentoGridStatic({ layoutConfig, cards }: BentoGridStaticProps) {
               allMeasured
                 ? 'pb-4'
                 : !layoutConfig.autoHeight
-                  ? 'pb-4 h-full overflow-auto'
+                  ? 'pb-4 h-full'
                   : undefined
             }
           >
@@ -329,6 +329,9 @@ export function BentoGridStatic({ layoutConfig, cards }: BentoGridStaticProps) {
               ref={(node) => {
                 contentRefs.current[item.i] = node;
               }}
+              className={
+                !layoutConfig.autoHeight ? 'h-full bento-stretch-card' : undefined
+              }
             >
               {content}
             </div>

@@ -208,7 +208,7 @@ function BentoEditorCanvas({
           h: item.h,
           minW: 1,
           maxW: 1,
-          minH: 8,
+          minH: 14,
         };
       }
 
@@ -224,7 +224,7 @@ function BentoEditorCanvas({
         h: item.h,
         minW,
         maxW,
-        minH: 8,
+        minH: 14,
       };
     });
   }, [items, activeCols, isMobileEditor]);
@@ -308,7 +308,7 @@ function BentoEditorCanvas({
             }}
             resizeConfig={{
               enabled: !isMobileEditor,
-              handles: autoHeight ? ['e', 'w'] : ['e', 's', 'se'],
+              handles: autoHeight ? ['e', 'w'] : ['e', 'w', 's', 'se'],
             }}
             compactor={
               isMobileEditor || compactMode === 'vertical'
@@ -328,12 +328,12 @@ function BentoEditorCanvas({
                       ref={(node) => {
                         contentRefs.current[item.i] = node;
                       }}
-                      className={`relative rounded-[12px] ring-1 ring-[var(--accent-primary)]/30 ${
-                        autoHeight ? '' : 'h-full overflow-auto'
+                      className={`relative rounded-[12px] ring-1 ring-[var(--accent-primary)]/35 ${
+                        autoHeight ? '' : 'h-full bento-stretch-card'
                       }`.trim()}
                     >
-                      {/* Thanh nắm kéo + điều khiển thẻ */}
-                      <div className="bento-drag-handle flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--accent-primary-soft)] border-b border-[var(--accent-primary)]/25 rounded-t-[12px] cursor-grab active:cursor-grabbing select-none">
+                      {/* Thanh nắm kéo phủ khớp đúng phần header của BentoCard để không làm tăng chiều cao thẻ */}
+                      <div className="bento-drag-handle absolute inset-x-0 top-0 z-10 min-h-[39px] flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-surface-elevated)]/95 backdrop-blur-sm border-b border-[var(--accent-primary)]/30 rounded-t-[12px] cursor-grab active:cursor-grabbing select-none">
                         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--accent-primary)] min-w-0 truncate">
                           <GripVertical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span className="truncate">{CARD_DISPLAY_LABEL[item.i]}</span>

@@ -28,6 +28,7 @@ export function BentoCard({
   return (
     <section
       id={id}
+      data-bento-card="true"
       className={`bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[12px] overflow-hidden flex flex-col transition-colors duration-150 ${className}`.trim()}
     >
       {headerLeft && (
@@ -46,7 +47,10 @@ export function BentoCard({
           )}
         </div>
       )}
-      <div className={`p-4 md:p-6 flex-1 flex flex-col ${bodyClassName}`.trim()}>
+      <div
+        data-bento-card-body="true"
+        className={`p-4 md:p-6 flex-1 flex flex-col ${bodyClassName}`.trim()}
+      >
         {children}
       </div>
     </section>

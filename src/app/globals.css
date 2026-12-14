@@ -103,3 +103,13 @@ body {
 .tactile-shadow {
   box-shadow: 0 2px 0 var(--border-hairline);
 }
+
+.bento-stretch-card > [data-bento-card="true"] {
+  height: 100%;
+  width: 100%;
+}
+
+.bento-stretch-card > [data-bento-card="true"] > [data-bento-card-body="true"] {
+  min-height: 0;
+  overflow-y: auto;
+}
