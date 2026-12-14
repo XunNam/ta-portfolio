@@ -12,6 +12,7 @@ import {
   getSiteSettings,
 } from '@/lib/cms';
 import { getSiteUrl } from '@/lib/site-url';
+import { DEFAULT_BENTO_LAYOUT } from '@/lib/bento-layout';
 import { richTextToPlainText } from '@/payload/utils/richText';
 import type { HeroGlobal, SiteSettingsGlobal } from '@/types/portfolio';
 
@@ -108,6 +109,7 @@ const FALLBACK_SITE_SETTINGS: SiteSettingsGlobal = {
     'Portfolio cá nhân của Bùi Thế Anh (T.Anh // Dev) — Kỹ sư Phần mềm & Lập trình Frontend Ứng dụng AI.',
   ogImage: null,
   favicon: null,
+  bentoLayout: DEFAULT_BENTO_LAYOUT,
 };
 
 export default async function HomePage() {

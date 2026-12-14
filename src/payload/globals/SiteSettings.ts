@@ -263,5 +263,15 @@ export const SiteSettings: GlobalConfig = {
         errorMessage: 'Favicon chỉ hỗ trợ định dạng PNG, JPG, JPEG hoặc ICO.',
       }),
     },
+    {
+      name: 'bentoLayout',
+      label: 'Cấu hình bố cục Bento Grid (JSON)',
+      type: 'json',
+      required: false,
+      admin: {
+        description:
+          'Lưu tọa độ, kích thước cột và chế độ tự động lấp khoảng trống cho các thẻ Bento trên trang chủ. Khuyến nghị chỉnh trực tiếp bằng trình chỉnh sửa bố cục trên trang chủ.',
+      },
+    },
   ],
 };

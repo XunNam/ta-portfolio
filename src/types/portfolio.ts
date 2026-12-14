@@ -83,6 +83,35 @@ export interface SocialLinkItem {
   url: string;
 }
 
+export type BentoCardId =
+  | 'profile'
+  | 'ai-workflow'
+  | 'spotify'
+  | 'tech-stack'
+  | 'contact';
+
+export type BentoCompactMode = 'vertical' | 'none';
+
+export type BentoBreakpoint = 'lg' | 'md' | 'sm';
+
+export interface BentoLayoutItem {
+  i: BentoCardId;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  minW?: number;
+  maxW?: number;
+  hidden?: boolean;
+}
+
+export interface BentoLayoutConfig {
+  version: number;
+  compactMode: BentoCompactMode;
+  autoHeight: boolean;
+  layouts: Record<BentoBreakpoint, BentoLayoutItem[]>;
+}
+
 export interface SiteSettingsGlobal {
   brandName: string;
   roleTitle: string;
@@ -103,6 +132,7 @@ export interface SiteSettingsGlobal {
   seoDefaultDescription: string;
   ogImage?: ImageMedia | null;
   favicon?: ImageMedia | null;
+  bentoLayout?: BentoLayoutConfig | null;
 }
 
 export interface CVGlobal {

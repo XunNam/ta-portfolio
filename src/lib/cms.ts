@@ -14,6 +14,7 @@ import type {
 } from '@/types/portfolio';
 import { hasRichTextContent, isLexicalState } from '@/payload/utils/richText';
 import { normalizeOrderedTagLabels } from '@/payload/utils/tags';
+import { normalizeBentoLayout } from '@/lib/bento-layout';
 
 async function getSafePayload(): Promise<Payload | null> {
   try {
@@ -216,6 +217,7 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
       seoDefaultDescription: asString(doc?.seoDefaultDescription),
       ogImage: normalizeImageMedia(doc?.ogImage),
       favicon: normalizeImageMedia(doc?.favicon),
+      bentoLayout: normalizeBentoLayout(doc?.bentoLayout),
     };
   } catch (error) {
     console.error('[CMS] Lỗi đọc global site-settings:', error);
