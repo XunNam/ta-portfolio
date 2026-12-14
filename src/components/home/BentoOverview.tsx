@@ -51,8 +51,37 @@ export function BentoOverview({ siteSettings, hero }: BentoOverviewProps) {
       </div>
 
       <div className="space-y-4">
-        {/* Hàng 1: Giới thiệu & Quy trình AI (trái) + Ảnh đại diện & Ghi chú cá nhân (phải) */}
+        {/* Hàng 1: Ảnh đại diện & Ghi chú cá nhân (trái, đầu tiên trên mobile) + Giới thiệu & Quy trình AI (phải) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {hasProfileCard && hero && (
+            <BentoCard
+              headerLeft="HỒ SƠ · GÓC CÁ NHÂN"
+              headerRight="00"
+              accentDotColor="secondary"
+              className="lg:col-span-5 self-start hover:border-[var(--border-strong)]"
+              bodyClassName="gap-4"
+            >
+              {hasAvatar && hero.avatar && <HeroAvatar avatar={hero.avatar} />}
+
+              {hasPersonalNote && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-mono text-[12px] font-medium tracking-[0.02em] text-[var(--text-secondary)] uppercase">
+                      {noteTitle}
+                    </h3>
+                    <span className="font-mono text-[11px] text-[var(--accent-secondary)]">
+                      Ghi chú
+                    </span>
+                  </div>
+                  <RichTextContent
+                    content={hero.personalNote}
+                    className="text-[15px] leading-[1.65] text-[var(--text-primary)]"
+                  />
+                </div>
+              )}
+            </BentoCard>
+          )}
+
           <BentoCard
             headerLeft="GIỚI THIỆU · QUY TRÌNH AI"
             headerRight="01"
@@ -106,35 +135,6 @@ export function BentoOverview({ siteSettings, hero }: BentoOverviewProps) {
               </div>
             )}
           </BentoCard>
-
-          {hasProfileCard && hero && (
-            <BentoCard
-              headerLeft="HỒ SƠ · GÓC CÁ NHÂN"
-              headerRight="00"
-              accentDotColor="secondary"
-              className="lg:col-span-5 self-start hover:border-[var(--border-strong)]"
-              bodyClassName="gap-4"
-            >
-              {hasAvatar && hero.avatar && <HeroAvatar avatar={hero.avatar} />}
-
-              {hasPersonalNote && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-mono text-[12px] font-medium tracking-[0.02em] text-[var(--text-secondary)] uppercase">
-                      {noteTitle}
-                    </h3>
-                    <span className="font-mono text-[11px] text-[var(--accent-secondary)]">
-                      Ghi chú
-                    </span>
-                  </div>
-                  <RichTextContent
-                    content={hero.personalNote}
-                    className="text-[15px] leading-[1.65] text-[var(--text-primary)]"
-                  />
-                </div>
-              )}
-            </BentoCard>
-          )}
         </div>
 
         {/* Hàng 2: Spotify + Thẻ nhỏ Công nghệ & Bộ công cụ (trái) | Thông tin liên hệ (phải) */}

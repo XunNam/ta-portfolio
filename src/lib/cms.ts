@@ -58,6 +58,7 @@ function normalizeImageMedia(value: unknown): ImageMedia | null {
     width: typeof doc.width === 'number' ? doc.width : 1200,
     height: typeof doc.height === 'number' ? doc.height : 800,
     filename: asString(doc.filename),
+    mimeType: asOptionalString(doc.mimeType),
   };
 }
 
@@ -213,6 +214,8 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
       availabilityNote: asRichText(doc?.availabilityNote) ?? '',
       socialLinks,
       seoDefaultDescription: asString(doc?.seoDefaultDescription),
+      ogImage: normalizeImageMedia(doc?.ogImage),
+      favicon: normalizeImageMedia(doc?.favicon),
     };
   } catch (error) {
     console.error('[CMS] Lỗi đọc global site-settings:', error);

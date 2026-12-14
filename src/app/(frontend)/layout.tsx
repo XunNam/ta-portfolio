@@ -41,19 +41,63 @@ export async function generateMetadata(): Promise<Metadata> {
   const description =
     siteSettings?.seoDefaultDescription?.trim() ||
     'Portfolio cá nhân của Bùi Thế Anh theo phong cách Swiss Editorial & Tactile Bento. Thiết kế và phát triển sản phẩm web bằng Next.js, Tailwind CSS, Framer Motion và Payload CMS.';
+  const ogImage = siteSettings?.ogImage;
+  const favicon = siteSettings?.favicon;
+  const title = `${brandName} — ${roleTitle}`;
 
   return {
     metadataBase: new URL(siteUrl),
-    title: `${brandName} — ${roleTitle}`,
+    title,
     description,
+    ...(favicon?.url
+      ? {
+          icons: {
+            icon: [
+              {
+                url: favicon.url,
+                ...(favicon.mimeType ? { type: favicon.mimeType } : {}),
+              },
+            ],
+            shortcut: [
+              {
+                url: favicon.url,
+                ...(favicon.mimeType ? { type: favicon.mimeType } : {}),
+              },
+            ],
+            apple: [{ url: favicon.url }],
+          },
+        }
+      : {}),
     openGraph: {
-      title: `${brandName} — ${roleTitle}`,
+      title,
       description,
       url: siteUrl,
       siteName: brandName,
       locale: 'vi_VN',
       type: 'website',
+      ...(ogImage?.url
+        ? {
+            images: [
+              {
+                url: ogImage.url,
+                width: ogImage.width,
+                height: ogImage.height,
+                alt: ogImage.alt || brandName,
+              },
+            ],
+          }
+        : {}),
     },
+    ...(ogImage?.url
+      ? {
+          twitter: {
+            card: 'summary_large_image',
+            title,
+            description,
+            images: [ogImage.url],
+          },
+        }
+      : {}),
   };
 }
 

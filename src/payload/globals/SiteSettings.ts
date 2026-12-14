@@ -1,7 +1,68 @@
-import type { GlobalConfig } from 'payload';
+import type { GlobalConfig, Validate } from 'payload';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
 import { createOrderedTagArrayField } from '../utils/tags';
+
+const OG_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg']);
+const FAVICON_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+]);
+
+function createMediaMimeValidator(options: {
+  allowedMimeTypes: Set<string>;
+  allowIcoExtension?: boolean;
+  errorMessage: string;
+}): Validate<unknown> {
+  return async (value, { req }) => {
+    if (!value) return true;
+
+    let mimeType = '';
+    let filename = '';
+
+    if (typeof value === 'object' && value !== null) {
+      const mediaObj = value as Record<string, unknown>;
+      if (typeof mediaObj.mimeType === 'string') {
+        mimeType = mediaObj.mimeType;
+      }
+      if (typeof mediaObj.filename === 'string') {
+        filename = mediaObj.filename;
+      }
+    }
+
+    if (!mimeType && (typeof value === 'string' || typeof value === 'number') && req?.payload) {
+      try {
+        const mediaDoc = (await req.payload.findByID({
+          collection: 'media',
+          id: String(value),
+          depth: 0,
+        })) as unknown as Record<string, unknown> | null;
+
+        if (mediaDoc) {
+          if (typeof mediaDoc.mimeType === 'string') mimeType = mediaDoc.mimeType;
+          if (typeof mediaDoc.filename === 'string') filename = mediaDoc.filename;
+        }
+      } catch {
+        return true;
+      }
+    }
+
+    if (!mimeType && !filename) return true;
+
+    const normalizedMime = mimeType.toLowerCase();
+    const isAllowedMime = options.allowedMimeTypes.has(normalizedMime);
+    const isIcoByExtension =
+      Boolean(options.allowIcoExtension) && filename.toLowerCase().endsWith('.ico');
+
+    if (isAllowedMime || isIcoByExtension) {
+      return true;
+    }
+
+    return options.errorMessage;
+  };
+}
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -160,6 +221,47 @@ export const SiteSettings: GlobalConfig = {
       required: false,
       defaultValue:
         'Portfolio cá nhân của Bùi Thế Anh (T.Anh // Dev) — Kỹ sư Phần mềm & Lập trình Frontend Ứng dụng AI tại TP.HCM.',
+    },
+    {
+      name: 'ogImage',
+      label: 'Ảnh preview chia sẻ liên kết (OG Image)',
+      type: 'upload',
+      relationTo: 'media',
+      required: false,
+      admin: {
+        description:
+          'Ảnh hiển thị khi gửi liên kết qua Zalo, Messenger, Facebook... Khuyến nghị 1200×630px. Chỉ nhận file PNG, JPG, JPEG.',
+      },
+      filterOptions: {
+        mimeType: {
+          in: ['image/png', 'image/jpeg'],
+        },
+      },
+      validate: createMediaMimeValidator({
+        allowedMimeTypes: OG_IMAGE_MIME_TYPES,
+        errorMessage: 'Ảnh preview (OG Image) chỉ hỗ trợ định dạng PNG, JPG hoặc JPEG.',
+      }),
+    },
+    {
+      name: 'favicon',
+      label: 'Favicon của trang',
+      type: 'upload',
+      relationTo: 'media',
+      required: false,
+      admin: {
+        description:
+          'Biểu tượng hiển thị trên tab trình duyệt. Khuyến nghị ảnh vuông (32×32px hoặc 512×512px). Nhận file PNG, JPG, JPEG hoặc ICO.',
+      },
+      filterOptions: {
+        mimeType: {
+          in: ['image/png', 'image/jpeg', 'image/x-icon', 'image/vnd.microsoft.icon'],
+        },
+      },
+      validate: createMediaMimeValidator({
+        allowedMimeTypes: FAVICON_MIME_TYPES,
+        allowIcoExtension: true,
+        errorMessage: 'Favicon chỉ hỗ trợ định dạng PNG, JPG, JPEG hoặc ICO.',
+      }),
     },
   ],
 };

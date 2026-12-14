@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProjectCaseStudy } from '@/components/projects/ProjectCaseStudy';
-import { getProjectBySlug, getPublishedProjects } from '@/lib/cms';
+import { getProjectBySlug, getPublishedProjects, getSiteSettings } from '@/lib/cms';
 import { richTextToPlainText } from '@/payload/utils/richText';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,10 @@ export async function generateMetadata({
 }: ProjectDetailPageProps): Promise<Metadata> {
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug);
-  const project = await getProjectBySlug(slug);
+  const [project, siteSettings] = await Promise.all([
+    getProjectBySlug(slug),
+    getSiteSettings(),
+  ]);
 
   if (!project) {
     return {
@@ -27,26 +30,40 @@ export async function generateMetadata({
   }
 
   const summaryText = richTextToPlainText(project.summary);
+  const previewImage = project.coverImage ?? siteSettings?.ogImage ?? null;
+  const pageTitle = `${project.title} | T.Anh // Dev`;
 
   return {
-    title: `${project.title} | T.Anh // Dev`,
+    title: pageTitle,
     description: summaryText,
     openGraph: {
-      title: `${project.title} | T.Anh // Dev`,
+      title: pageTitle,
       description: summaryText,
       type: 'article',
       locale: 'vi_VN',
-      ...(project.coverImage?.url
+      ...(previewImage?.url
         ? {
             images: [
               {
-                url: project.coverImage.url,
-                alt: project.coverImage.alt || project.title,
+                url: previewImage.url,
+                width: previewImage.width,
+                height: previewImage.height,
+                alt: previewImage.alt || project.title,
               },
             ],
           }
         : {}),
     },
+    ...(previewImage?.url
+      ? {
+          twitter: {
+            card: 'summary_large_image',
+            title: pageTitle,
+            description: summaryText,
+            images: [previewImage.url],
+          },
+        }
+      : {}),
   };
 }
 

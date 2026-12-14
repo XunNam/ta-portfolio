@@ -40,6 +40,7 @@ export interface ImageMedia {
   width: number;
   height: number;
   filename: string;
+  mimeType?: string;
 }
 
 export interface DocumentMedia {
@@ -100,6 +101,8 @@ export interface SiteSettingsGlobal {
   availabilityNote: RichTextValue;
   socialLinks: SocialLinkItem[];
   seoDefaultDescription: string;
+  ogImage?: ImageMedia | null;
+  favicon?: ImageMedia | null;
 }
 
 export interface CVGlobal {

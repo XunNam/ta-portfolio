@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     richTextToPlainText(heroData?.subheadline) ||
     'Portfolio cá nhân của Bùi Thế Anh theo phong cách Swiss Editorial & Tactile Bento.';
   const siteUrl = getSiteUrl();
-  const avatarUrl = heroData?.avatar?.url;
+  const previewImage = siteSettings?.ogImage ?? heroData?.avatar ?? null;
 
   return {
     title,
@@ -42,10 +42,32 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       url: siteUrl,
+      siteName: brandName,
       type: 'website',
       locale: 'vi_VN',
-      ...(avatarUrl ? { images: [{ url: avatarUrl, alt: heroData?.avatar?.alt || brandName }] } : {}),
+      ...(previewImage?.url
+        ? {
+            images: [
+              {
+                url: previewImage.url,
+                width: previewImage.width,
+                height: previewImage.height,
+                alt: previewImage.alt || brandName,
+              },
+            ],
+          }
+        : {}),
     },
+    ...(previewImage?.url
+      ? {
+          twitter: {
+            card: 'summary_large_image',
+            title,
+            description,
+            images: [previewImage.url],
+          },
+        }
+      : {}),
   };
 }
 
@@ -84,6 +106,8 @@ const FALLBACK_SITE_SETTINGS: SiteSettingsGlobal = {
   ],
   seoDefaultDescription:
     'Portfolio cá nhân của Bùi Thế Anh (T.Anh // Dev) — Kỹ sư Phần mềm & Lập trình Frontend Ứng dụng AI.',
+  ogImage: null,
+  favicon: null,
 };
 
 export default async function HomePage() {

@@ -6,6 +6,8 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/png',
   'image/webp',
   'image/avif',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
 ]);
 
 export const Media: CollectionConfig = {
@@ -22,7 +24,14 @@ export const Media: CollectionConfig = {
   },
   upload: {
     disableLocalStorage: true,
-    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
+    mimeTypes: [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/avif',
+      'image/x-icon',
+      'image/vnd.microsoft.icon',
+    ],
   },
   hooks: {
     beforeValidate: [
@@ -31,7 +40,7 @@ export const Media: CollectionConfig = {
         if (file) {
           if (file.mimetype && !ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
             throw new Error(
-              'Chỉ hỗ trợ tệp hình ảnh định dạng JPEG, PNG, WebP hoặc AVIF.',
+              'Chỉ hỗ trợ tệp hình ảnh định dạng JPEG, PNG, WebP, AVIF hoặc ICO.',
             );
           }
           if (typeof file.size === 'number' && file.size > MAX_IMAGE_SIZE_BYTES) {
