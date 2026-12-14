@@ -208,3 +208,142 @@ export function filterActiveLayoutItems(
     (item) => availableCardIds.has(item.i) && !item.hidden,
   );
 }
+
+export function setCardHiddenAcrossBreakpoints(
+  config: BentoLayoutConfig,
+  cardId: BentoCardId,
+  hidden: boolean,
+): BentoLayoutConfig {
+  const updateList = (list: BentoLayoutItem[]): BentoLayoutItem[] =>
+    list.map((item) => (item.i === cardId ? { ...item, hidden } : item));
+
+  return {
+    ...config,
+    layouts: {
+      lg: updateList(config.layouts.lg),
+      md: updateList(config.layouts.md),
+      sm: updateList(config.layouts.sm),
+    },
+  };
+}
+
+export function getHiddenCardIds(
+  config: BentoLayoutConfig,
+  availableCardIds: Set<BentoCardId>,
+): BentoCardId[] {
+  const hiddenSet = new Set<BentoCardId>();
+  for (const item of config.layouts.lg) {
+    if (availableCardIds.has(item.i) && item.hidden) {
+      hiddenSet.add(item.i);
+    }
+  }
+  return BENTO_CARD_IDS.filter((id) => hiddenSet.has(id));
+}
+
+export function moveMobileCard(
+  items: BentoLayoutItem[],
+  cardId: BentoCardId,
+  direction: 'up' | 'down',
+  availableCardIds?: Set<BentoCardId>,
+): BentoLayoutItem[] {
+  const sorted = sortLayoutItems(items);
+  const visible = sorted.filter(
+    (item) => (!availableCardIds || availableCardIds.has(item.i)) && !item.hidden,
+  );
+  const currentIndex = visible.findIndex((item) => item.i === cardId);
+  if (currentIndex === -1) return sorted;
+
+  const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+  if (targetIndex < 0 || targetIndex >= visible.length) return sorted;
+
+  const reordered = [...visible];
+  const [moved] = reordered.splice(currentIndex, 1);
+  reordered.splice(targetIndex, 0, moved);
+
+  let cursorY = 0;
+  const updatedVisible = reordered.map((item) => {
+    const nextItem: BentoLayoutItem = { ...item, x: 0, w: 1, y: cursorY };
+    cursorY += Math.max(8, item.h);
+    return nextItem;
+  });
+
+  const updatedById = new Map(updatedVisible.map((item) => [item.i, item]));
+  const hiddenItems = sorted
+    .filter((item) => !updatedById.has(item.i))
+    .map((item) => {
+      const nextItem: BentoLayoutItem = { ...item, x: 0, w: 1, y: cursorY };
+      cursorY += Math.max(8, item.h);
+      return nextItem;
+    });
+
+  return [...updatedVisible, ...hiddenItems];
+}
+
+function itemsCollide(a: BentoLayoutItem, b: BentoLayoutItem): boolean {
+  if (a.i === b.i) return false;
+  if (a.x + a.w <= b.x) return false;
+  if (a.x >= b.x + b.w) return false;
+  if (a.y + a.h <= b.y) return false;
+  if (a.y >= b.y + b.h) return false;
+  return true;
+}
+
+function findFirstCollision(
+  placed: BentoLayoutItem[],
+  candidate: BentoLayoutItem,
+): BentoLayoutItem | undefined {
+  for (const other of placed) {
+    if (itemsCollide(candidate, other)) return other;
+  }
+  return undefined;
+}
+
+export function resolveGridPositions(
+  items: BentoLayoutItem[],
+  cols: number,
+  compactMode: BentoCompactMode,
+): BentoLayoutItem[] {
+  const sorted = sortLayoutItems(items);
+  const placed: BentoLayoutItem[] = [];
+  let maxY = 0;
+
+  for (const raw of sorted) {
+    const w = Math.max(1, Math.min(cols, Math.round(raw.w)));
+    const x = Math.max(0, Math.min(cols - w, Math.round(raw.x)));
+    const h = Math.max(1, Math.round(raw.h));
+    let y = Math.max(0, Math.round(raw.y));
+
+    const candidate: BentoLayoutItem = { ...raw, x, y, w, h };
+
+    if (compactMode === 'vertical') {
+      // Bắt đầu từ min(y, maxY) và dồn lên trên giống verticalCompactor của react-grid-layout
+      y = Math.min(y, maxY);
+      candidate.y = y;
+
+      while (candidate.y > 0) {
+        const probe: BentoLayoutItem = { ...candidate, y: candidate.y - 1 };
+        if (findFirstCollision(placed, probe)) break;
+        candidate.y -= 1;
+      }
+
+      // Nếu vẫn còn va chạm (do thẻ phía trên giãn cao hơn sau autoHeight), đẩy xuống dưới vật cản
+      let collider = findFirstCollision(placed, candidate);
+      while (collider) {
+        candidate.y = collider.y + collider.h;
+        collider = findFirstCollision(placed, candidate);
+      }
+    } else {
+      // Chế độ tự do (compactMode === 'none'): giữ nguyên y, chỉ tránh đè lên thẻ phía trên
+      let collider = findFirstCollision(placed, candidate);
+      while (collider) {
+        candidate.y = collider.y + collider.h;
+        collider = findFirstCollision(placed, candidate);
+      }
+    }
+
+    placed.push(candidate);
+    maxY = Math.max(maxY, candidate.y + candidate.h);
+  }
+
+  return sortLayoutItems(placed);
+}
