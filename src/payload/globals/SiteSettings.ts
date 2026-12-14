@@ -3,6 +3,8 @@ import { isAdminAccess } from '../access/isAdmin';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
 import { createOrderedTagArrayField } from '../utils/tags';
+import { previewImageFields, updatePreviewImage } from '../hooks/previewImage';
+import { getSiteUrl } from '../../lib/site-url';
 
 const OG_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg']);
 const FAVICON_MIME_TYPES = new Set([
@@ -73,6 +75,15 @@ export const SiteSettings: GlobalConfig = {
   },
   label: 'Cài đặt Trang & Thông tin Cá nhân',
   hooks: {
+    beforeChange: [
+      ({ data, originalDoc, req }) => updatePreviewImage({
+        data,
+        original: originalDoc,
+        source: getSiteUrl(),
+        alt: 'Ảnh chụp trang chủ portfolio Bùi Thế Anh',
+        req,
+      }),
+    ],
     afterChange: [createRevalidateGlobalHook(['/', '/cv'])],
   },
   fields: [
@@ -244,6 +255,7 @@ export const SiteSettings: GlobalConfig = {
         errorMessage: 'Ảnh preview (OG Image) chỉ hỗ trợ định dạng PNG, JPG hoặc JPEG.',
       }),
     },
+    ...previewImageFields(),
     {
       name: 'favicon',
       label: 'Favicon của trang',

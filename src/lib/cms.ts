@@ -106,6 +106,13 @@ function normalizeDocumentMedia(value: unknown): DocumentMedia | null {
   };
 }
 
+function resolvePreviewImage(doc: Record<string, unknown> | undefined, manualField: string) {
+  const manual = normalizeImageMedia(doc?.[manualField]);
+  return doc?.autoPreviewImage === true
+    ? normalizeImageMedia(doc.generatedPreviewImage) ?? manual
+    : manual;
+}
+
 function normalizeProject(doc: Record<string, unknown>): Project {
   const rawGallery = Array.isArray(doc.gallery) ? doc.gallery : [];
   const gallery = rawGallery
@@ -133,7 +140,7 @@ function normalizeProject(doc: Record<string, unknown>): Project {
     year: asString(doc.year),
     liveUrl: sanitizeHttpUrl(asOptionalString(doc.liveUrl)),
     githubUrl: sanitizeHttpUrl(asOptionalString(doc.githubUrl)),
-    coverImage: normalizeImageMedia(doc.coverImage),
+    coverImage: resolvePreviewImage(doc, 'coverImage'),
     gallery: gallery.length > 0 ? gallery : undefined,
     techStack: normalizeOrderedTagLabels(doc.techStack),
     aiTools: normalizeOrderedTagLabels(doc.aiTools),
@@ -238,7 +245,7 @@ async function loadSiteSettings(): Promise<SiteSettingsGlobal | null> {
     availabilityNote: asRichText(doc?.availabilityNote) ?? '',
     socialLinks,
     seoDefaultDescription: asString(doc?.seoDefaultDescription),
-    ogImage: normalizeImageMedia(doc?.ogImage),
+    ogImage: resolvePreviewImage(doc, 'ogImage'),
     favicon: normalizeImageMedia(doc?.favicon),
     bentoLayout: normalizeBentoLayout(doc?.bentoLayout),
   };
@@ -311,6 +318,7 @@ async function loadPublishedProjects(): Promise<Project[]> {
     select: {
       slug: true, title: true, summary: true, status: true, featured: true,
       sortOrder: true, role: true, year: true, coverImage: true, techStack: true,
+      autoPreviewImage: true, generatedPreviewImage: true,
       aiTools: true, createdAt: true, updatedAt: true,
     },
     limit: 50,

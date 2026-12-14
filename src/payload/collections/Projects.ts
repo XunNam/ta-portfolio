@@ -6,6 +6,7 @@ import {
 } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
 import { createOrderedTagArrayField } from '../utils/tags';
+import { previewImageFields, updatePreviewImage } from '../hooks/previewImage';
 
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -31,6 +32,16 @@ export const Projects: CollectionConfig = {
     plural: 'Dự án',
   },
   hooks: {
+    beforeChange: [
+      ({ data, originalDoc, req }) => updatePreviewImage({
+        data,
+        original: originalDoc,
+        source: data.liveUrl === undefined ? originalDoc?.liveUrl : data.liveUrl,
+        sourceChanged: data.liveUrl !== undefined && data.liveUrl !== originalDoc?.liveUrl,
+        alt: `Ảnh chụp dự án ${data.title ?? originalDoc?.title ?? ''}`.trim(),
+        req,
+      }),
+    ],
     afterChange: [
       createRevalidateCollectionHook((doc) => {
         const slug = typeof doc?.slug === 'string' ? doc.slug : '';
@@ -123,6 +134,7 @@ export const Projects: CollectionConfig = {
       relationTo: 'media',
       required: false,
     },
+    ...previewImageFields(),
     {
       name: 'gallery',
       label: 'Thư viện ảnh bổ sung',

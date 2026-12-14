@@ -82,7 +82,7 @@ export function ProjectCaseStudy({
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {liveUrl && (
               <Button variant="primary" href={liveUrl} external>
-                <span>Xem bản thử nghiệm</span>
+                <span>Xem dự án</span>
                 <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </Button>
             )}
