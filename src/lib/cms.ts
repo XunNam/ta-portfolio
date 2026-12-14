@@ -25,6 +25,18 @@ async function getSafePayload(): Promise<Payload | null> {
   }
 }
 
+export async function isAdminAuthenticated(reqHeaders: Headers): Promise<boolean> {
+  const payload = await getSafePayload();
+  if (!payload) return false;
+
+  try {
+    const { user } = await payload.auth({ headers: reqHeaders });
+    return Boolean(user);
+  } catch {
+    return false;
+  }
+}
+
 function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }

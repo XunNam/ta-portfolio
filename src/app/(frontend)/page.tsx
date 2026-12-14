@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { BentoOverview } from '@/components/home/BentoOverview';
 import { HeroSection } from '@/components/home/HeroSection';
 import { ProjectsSection } from '@/components/home/ProjectsSection';
@@ -10,6 +11,7 @@ import {
   getPublishedExperiences,
   getPublishedProjects,
   getSiteSettings,
+  isAdminAuthenticated,
 } from '@/lib/cms';
 import { getSiteUrl } from '@/lib/site-url';
 import { DEFAULT_BENTO_LAYOUT } from '@/lib/bento-layout';
@@ -113,12 +115,15 @@ const FALLBACK_SITE_SETTINGS: SiteSettingsGlobal = {
 };
 
 export default async function HomePage() {
-  const [heroData, siteSettingsData, experiences, projects] = await Promise.all([
-    getHeroData(),
-    getSiteSettings(),
-    getPublishedExperiences(),
-    getPublishedProjects(),
-  ]);
+  const reqHeaders = await headers();
+  const [heroData, siteSettingsData, experiences, projects, isAdmin] =
+    await Promise.all([
+      getHeroData(),
+      getSiteSettings(),
+      getPublishedExperiences(),
+      getPublishedProjects(),
+      isAdminAuthenticated(reqHeaders),
+    ]);
 
   const hero = heroData ?? FALLBACK_HERO;
   const siteSettings = siteSettingsData ?? FALLBACK_SITE_SETTINGS;
@@ -135,7 +140,11 @@ export default async function HomePage() {
       </Reveal>
 
       <Reveal delay={0.04}>
-        <BentoOverview siteSettings={siteSettings} hero={hero} />
+        <BentoOverview
+          siteSettings={siteSettings}
+          hero={hero}
+          canEditLayout={isAdmin}
+        />
       </Reveal>
 
       <Reveal delay={0.06}>
