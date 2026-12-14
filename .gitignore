@@ -35,3 +35,6 @@ public/media/*
 !public/media/.gitkeep
 public/documents/*
 !public/documents/.gitkeep
+
+# Log khi chạy dev server (có thể chứa IP/địa chỉ mạng nội bộ)
+*.log

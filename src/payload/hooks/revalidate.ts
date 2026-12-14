@@ -8,7 +8,8 @@ import type {
 
 function safeRevalidate(paths: string[], log?: { warn?: (msg: unknown) => void }) {
   try {
-    revalidateTag("portfolio-public");
+    // Hết hạn ngay để nội dung CMS mới hiển thị ở lượt tải kế tiếp (giữ hành vi của Next 15).
+    revalidateTag("portfolio-public", { expire: 0 });
   } catch {
     // CLI scripts do not have a Next.js cache context.
   }
