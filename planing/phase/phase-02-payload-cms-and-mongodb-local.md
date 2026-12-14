@@ -24,7 +24,7 @@
   2. `SiteSettings.ts` (`slug: 'site-settings'`): `brandName` (`T.Anh // Dev`), `roleTitle`, `aboutTitle`, `aboutSummary`, `aiWorkflowSteps`, `coreTechStack`, `aiToolchain`, `spotifyBadgeId`, `contactEmail` (`bui.theanh@outlook.com`), `locationText` (`TP.HCM`), `availabilityNote`, `socialLinks` (`https://github.com/XunNam`, ...), `seoDefaultDescription`.
   3. `CV.ts` (`slug: 'cv'`): `pageTitle`, `pageSubtitle`, `pdfDocument` (relation tới `documents`, có thể gắn hoặc gỡ/xóa).
 - **6 Collections (`src/payload/collections/`):**
-  1. `Users.ts` (`slug: 'users'`): `auth: true`, hỗ trợ chủ sở hữu tự tạo tài khoản Admin đầu tiên trên UI `/admin` và tạo/cấp quyền thêm tài khoản khác nếu cần.
+   1. `Users.ts` (`slug: 'users'`): chủ sở hữu tạo tài khoản quản trị đầu tiên bằng `npm run admin:bootstrap`. Quản trị viên đã đăng nhập có thể cấp thêm tài khoản qua `/admin`.
   2. `Projects.ts` (`slug: 'projects'`): `slug` (unique), `title`, `summary`, `status` (`draft`/`published`), `featured`, `sortOrder`, `role`, `year`, `liveUrl`, `githubUrl`, `coverImage`, `gallery`, `techStack`, `aiTools`, `problem`, `solution`, `aiWorkflowNote`.
   3. `Experiences.ts` (`slug: 'experiences'`): `role`, `organization`, `startDate`, `endDate`, `isCurrent` (hiển thị `"Đến nay"`), `description`, `status` (`draft`/`published`), `sortOrder`.
   4. `Media.ts` (`slug: 'media'`): Upload ảnh lên **Cloudflare R2**, validate `image/jpeg`, `image/png`, `image/webp`, `image/avif` (`<= 4MB` tối ưu cho Vercel Serverless), trường `alt` bắt buộc.
@@ -68,7 +68,7 @@ ta-portfolio/
 ## 3. Verification Checklist (Bắt buộc kiểm tra trước khi Commit)
 
 - [ ] Cấu hình xong `.env.local` trỏ tới **MongoDB Atlas (`ta-portfolio`)** và **Cloudflare R2 Bucket**.
-- [ ] Truy cập `http://localhost:3000/admin`, tự tạo tài khoản Admin đầu tiên thành công trong collection `users` trên MongoDB Atlas.
+- [ ] Khởi tạo tài khoản đầu tiên bằng `npm run admin:bootstrap`, sau đó đăng nhập tại `http://localhost:3000/admin`.
 - [ ] Chạy `seed.ts` (hoặc nhập thử dữ liệu): hiển thị đủ Hero (`Bùi Thế Anh`), SiteSettings (`bui.theanh@outlook.com`, `github.com/XunNam`, `TP.HCM`), Experiences, Projects.
 - [ ] Upload thử 1 ảnh vào `media` và 1 PDF (`<= 4MB`) vào `documents`: kiểm tra file xuất hiện trên **Cloudflare R2 Bucket** và mở được qua `R2_PUBLIC_URL`; file sai định dạng PDF bị từ chối.
 - [ ] **Kiểm thử Re-bootstrap với Atlas có sẵn:** Dừng server, xóa `.next` và thử kết nối lại → `/admin` đăng nhập bằng tài khoản cũ và toàn bộ dữ liệu + link R2 load lên ngay lập tức không bị ghi đè.

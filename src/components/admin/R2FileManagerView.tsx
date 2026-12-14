@@ -2,6 +2,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates';
 import { redirect } from 'next/navigation';
 import type { AdminViewServerProps } from 'payload';
 import React from 'react';
+import { isAdminUser } from '@/payload/access/isAdmin';
 import { R2FileManagerClient } from './R2FileManagerClient';
 
 export function R2FileManagerView({
@@ -15,7 +16,7 @@ export function R2FileManagerView({
 }: AdminViewServerProps) {
   const user = initPageResult?.req?.user;
 
-  if (!user) {
+  if (!user || !isAdminUser(user) || !initPageResult.permissions.canAccessAdmin) {
     redirect('/admin/login?redirect=/admin/r2-files');
   }
 

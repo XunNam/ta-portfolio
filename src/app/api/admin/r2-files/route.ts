@@ -4,11 +4,15 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
-import config from '@payload-config';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { getPayload, type Payload } from 'payload';
+import type { Payload, TypedUser } from 'payload';
 
+import {
+  NO_STORE_HEADERS,
+  requireAuthenticatedAdmin,
+  validateR2ObjectKey,
+} from '@/lib/admin-auth';
 import { buildR2PublicUrl, getR2Client, getR2Config, isR2Configured } from '@/lib/r2';
 import type { R2ObjectItem } from '@/types/portfolio';
 
@@ -49,8 +53,11 @@ function encodeCopySource(bucket: string, key: string): string {
 
 function validateNewFilename(name: string): string | null {
   const trimmed = name.trim();
-  if (!trimmed) {
+  if (!trimmed || trimmed === '.') {
     return 'Tên tệp mới không được để trống.';
+  }
+  if (/[\x00-\x1f\x7f]/.test(trimmed)) {
+    return 'Tên tệp chứa ký tự điều khiển không hợp lệ.';
   }
   if (trimmed.includes('/') || trimmed.includes('\\') || trimmed.includes('..')) {
     return 'Tên tệp không được chứa ký tự "/", "\\" hoặc "..".';
@@ -71,36 +78,11 @@ function safeRevalidatePublicRoutes() {
   }
 }
 
-async function requireAuthenticatedAdmin(request: Request): Promise<
-  | { ok: true; payload: Payload }
-  | { ok: false; response: NextResponse }
-> {
-  try {
-    const payload = await getPayload({ config });
-    const { user } = await payload.auth({ headers: request.headers });
-    if (!user) {
-      return {
-        ok: false,
-        response: NextResponse.json(
-          { error: 'Bạn cần đăng nhập tài khoản Quản trị (/admin) để truy cập.' },
-          { status: 401 },
-        ),
-      };
-    }
-    return { ok: true, payload };
-  } catch (error) {
-    console.error('[R2 Admin API] Lỗi xác thực Payload:', error);
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: 'Không thể kết nối hệ thống xác thực CMS.' },
-        { status: 500 },
-      ),
-    };
-  }
-}
-
-async function findMatchingCmsDocs(payload: Payload, targetKey: string): Promise<CmsDocMatch[]> {
+async function findMatchingCmsDocs(
+  payload: Payload,
+  user: TypedUser,
+  targetKey: string,
+): Promise<CmsDocMatch[]> {
   const matches: CmsDocMatch[] = [];
 
   for (const collection of ['media', 'documents'] as const) {
@@ -108,6 +90,8 @@ async function findMatchingCmsDocs(payload: Payload, targetKey: string): Promise
       collection,
       limit: 1000,
       depth: 0,
+      overrideAccess: false,
+      user,
     });
 
     for (const rawDoc of res.docs) {
@@ -137,12 +121,12 @@ export async function GET(request: Request) {
         error:
           'Chưa cấu hình đầy đủ biến môi trường Cloudflare R2 (R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).',
       },
-      { status: 503 },
+      { status: 503, headers: NO_STORE_HEADERS },
     );
   }
 
   try {
-    const { payload } = auth;
+    const { payload, user } = auth;
     const { bucket } = getR2Config();
     const s3 = getR2Client();
 
@@ -175,9 +159,27 @@ export async function GET(request: Request) {
 
     // 2. Truy vấn metadata tiếng Việt & nguồn CMS từ MongoDB Atlas
     const [metaResult, mediaResult, docsResult] = await Promise.all([
-      payload.find({ collection: 'r2-file-meta', limit: 1000, depth: 0 }),
-      payload.find({ collection: 'media', limit: 1000, depth: 0 }),
-      payload.find({ collection: 'documents', limit: 1000, depth: 0 }),
+      payload.find({
+        collection: 'r2-file-meta',
+        limit: 1000,
+        depth: 0,
+        overrideAccess: false,
+        user,
+      }),
+      payload.find({
+        collection: 'media',
+        limit: 1000,
+        depth: 0,
+        overrideAccess: false,
+        user,
+      }),
+      payload.find({
+        collection: 'documents',
+        limit: 1000,
+        depth: 0,
+        overrideAccess: false,
+        user,
+      }),
     ]);
 
     const descriptionByKey = new Map<string, string>();
@@ -259,27 +261,30 @@ export async function GET(request: Request) {
       );
     }
 
-    return NextResponse.json({
-      items,
-      total: items.length,
-    });
+    return NextResponse.json(
+      {
+        items,
+        total: items.length,
+      },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     console.error('[R2 Admin API] Lỗi GET /api/admin/r2-files:', error);
     return NextResponse.json(
       { error: 'Không thể tải danh sách tệp từ Cloudflare R2. Vui lòng kiểm tra kết nối R2.' },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAuthenticatedAdmin(request);
+  const auth = await requireAuthenticatedAdmin(request, { requireSameOrigin: true });
   if (!auth.ok) return auth.response;
 
   if (!isR2Configured()) {
     return NextResponse.json(
       { error: 'Chưa cấu hình đầy đủ biến môi trường Cloudflare R2.' },
-      { status: 503 },
+      { status: 503, headers: NO_STORE_HEADERS },
     );
   }
 
@@ -291,12 +296,26 @@ export async function PATCH(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Dữ liệu gửi lên không hợp lệ.' },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
   const oldKey = typeof body.oldKey === 'string' ? body.oldKey.trim() : '';
   if (!oldKey) {
-    return NextResponse.json({ error: 'Thiếu khóa tệp gốc (oldKey).' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Thiếu khóa tệp gốc (oldKey).' },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const oldKeyError = validateR2ObjectKey(oldKey);
+  if (oldKeyError) {
+    return NextResponse.json(
+      { error: oldKeyError },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
   const hasNewFilename = typeof body.newFilename === 'string';
@@ -306,17 +325,28 @@ export async function PATCH(request: Request) {
 
   const filenameError = validateNewFilename(targetFilename);
   if (filenameError) {
-    return NextResponse.json({ error: filenameError }, { status: 400 });
+    return NextResponse.json(
+      { error: filenameError },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
   const dirPrefix = extractDirPrefix(oldKey);
   const newKey = dirPrefix ? `${dirPrefix}/${targetFilename}` : targetFilename;
+  const newKeyError = validateR2ObjectKey(newKey);
+  if (newKeyError) {
+    return NextResponse.json(
+      { error: newKeyError },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
   const hasDescriptionField = typeof body.description === 'string';
   const nextDescription = hasDescriptionField
     ? (body.description as string).trim()
     : undefined;
 
-  const { payload } = auth;
+  const { payload, user } = auth;
   const { bucket } = getR2Config();
   const s3 = getR2Client();
 
@@ -327,6 +357,8 @@ export async function PATCH(request: Request) {
       where: { r2Key: { equals: oldKey } },
       limit: 1,
       depth: 0,
+      overrideAccess: false,
+      user,
     });
     const existingMetaDoc = existingMetaRes.docs[0] as
       | (Record<string, unknown> & { id: string })
@@ -339,11 +371,15 @@ export async function PATCH(request: Request) {
           await payload.update({
             collection: 'r2-file-meta',
             id: existingMetaDoc.id,
+            overrideAccess: false,
+            user,
             data: { description: nextDescription ?? '' },
           });
         } else if (nextDescription) {
           await payload.create({
             collection: 'r2-file-meta',
+            overrideAccess: false,
+            user,
             data: {
               r2Key: oldKey,
               description: nextDescription,
@@ -353,25 +389,28 @@ export async function PATCH(request: Request) {
       }
 
       const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: oldKey }));
-      const cmsMatches = await findMatchingCmsDocs(payload, oldKey);
+      const cmsMatches = await findMatchingCmsDocs(payload, user, oldKey);
 
-      return NextResponse.json({
-        item: {
-          key: oldKey,
-          filename: extractFilename(oldKey),
-          size: typeof head.ContentLength === 'number' ? head.ContentLength : 0,
-          lastModified: head.LastModified
-            ? head.LastModified.toISOString()
-            : new Date().toISOString(),
-          publicUrl: buildR2PublicUrl(oldKey),
-          description:
-            nextDescription ??
-            (typeof existingMetaDoc?.description === 'string'
-              ? existingMetaDoc.description
-              : ''),
-          cmsSource: cmsMatches[0]?.collection ?? 'r2-only',
-        } satisfies R2ObjectItem,
-      });
+      return NextResponse.json(
+        {
+          item: {
+            key: oldKey,
+            filename: extractFilename(oldKey),
+            size: typeof head.ContentLength === 'number' ? head.ContentLength : 0,
+            lastModified: head.LastModified
+              ? head.LastModified.toISOString()
+              : new Date().toISOString(),
+            publicUrl: buildR2PublicUrl(oldKey),
+            description:
+              nextDescription ??
+              (typeof existingMetaDoc?.description === 'string'
+                ? existingMetaDoc.description
+                : ''),
+            cmsSource: cmsMatches[0]?.collection ?? 'r2-only',
+          } satisfies R2ObjectItem,
+        },
+        { headers: NO_STORE_HEADERS },
+      );
     }
 
     // Trường hợp B: Đổi tên tệp — Luồng 4 bước an toàn
@@ -393,7 +432,7 @@ export async function PATCH(request: Request) {
     if (targetExists) {
       return NextResponse.json(
         { error: `Tên tệp "${targetFilename}" đã tồn tại trên bucket R2.` },
-        { status: 409 },
+        { status: 409, headers: NO_STORE_HEADERS },
       );
     }
 
@@ -403,11 +442,11 @@ export async function PATCH(request: Request) {
     } catch {
       return NextResponse.json(
         { error: `Không tìm thấy tệp gốc "${oldKey}" trên R2.` },
-        { status: 404 },
+        { status: 404, headers: NO_STORE_HEADERS },
       );
     }
 
-    const cmsMatches = await findMatchingCmsDocs(payload, oldKey);
+    const cmsMatches = await findMatchingCmsDocs(payload, user, oldKey);
 
     // Bước 2: CopyObject trên R2 sang key mới
     await s3.send(
@@ -438,6 +477,8 @@ export async function PATCH(request: Request) {
       } else if (finalDescription) {
         await payload.create({
           collection: 'r2-file-meta',
+          overrideAccess: false,
+          user,
           data: {
             r2Key: newKey,
             description: finalDescription,
@@ -468,7 +509,7 @@ export async function PATCH(request: Request) {
           error:
             'Cập nhật MongoDB Atlas thất bại, hệ thống đã hoàn tác tệp mới để bảo toàn dữ liệu.',
         },
-        { status: 500 },
+        { status: 500, headers: NO_STORE_HEADERS },
       );
     }
 
@@ -478,56 +519,71 @@ export async function PATCH(request: Request) {
 
     const updatedHead = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: newKey }));
 
-    return NextResponse.json({
-      item: {
-        key: newKey,
-        filename: targetFilename,
-        size:
-          typeof updatedHead.ContentLength === 'number' ? updatedHead.ContentLength : 0,
-        lastModified: updatedHead.LastModified
-          ? updatedHead.LastModified.toISOString()
-          : new Date().toISOString(),
-        publicUrl: buildR2PublicUrl(newKey),
-        description: finalDescription,
-        cmsSource: cmsMatches[0]?.collection ?? 'r2-only',
-      } satisfies R2ObjectItem,
-    });
+    return NextResponse.json(
+      {
+        item: {
+          key: newKey,
+          filename: targetFilename,
+          size:
+            typeof updatedHead.ContentLength === 'number' ? updatedHead.ContentLength : 0,
+          lastModified: updatedHead.LastModified
+            ? updatedHead.LastModified.toISOString()
+            : new Date().toISOString(),
+          publicUrl: buildR2PublicUrl(newKey),
+          description: finalDescription,
+          cmsSource: cmsMatches[0]?.collection ?? 'r2-only',
+        } satisfies R2ObjectItem,
+      },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     console.error('[R2 Admin API] Lỗi PATCH /api/admin/r2-files:', error);
     return NextResponse.json(
       { error: 'Không thể cập nhật thông tin hoặc đổi tên tệp trên R2.' },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }
 
 export async function DELETE(request: Request) {
-  const auth = await requireAuthenticatedAdmin(request);
+  const auth = await requireAuthenticatedAdmin(request, { requireSameOrigin: true });
   if (!auth.ok) return auth.response;
 
   if (!isR2Configured()) {
     return NextResponse.json(
       { error: 'Chưa cấu hình đầy đủ biến môi trường Cloudflare R2.' },
-      { status: 503 },
+      { status: 503, headers: NO_STORE_HEADERS },
     );
   }
 
-  let key = new URL(request.url).searchParams.get('key')?.trim() ?? '';
-  if (!key) {
-    try {
-      const body = (await request.json()) as { key?: unknown };
-      if (typeof body.key === 'string') key = body.key.trim();
-    } catch {
-      // Cho phép fallback nếu không có JSON body
-    }
+  let body: { key?: unknown };
+  try {
+    body = (await request.json()) as { key?: unknown };
+  } catch {
+    return NextResponse.json(
+      { error: 'Dữ liệu gửi lên không hợp lệ.' },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
+  const key = typeof body?.key === 'string' ? body.key.trim() : '';
   if (!key) {
-    return NextResponse.json({ error: 'Thiếu khóa tệp cần xóa (key).' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Thiếu khóa tệp cần xóa (key).' },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const keyError = validateR2ObjectKey(key);
+  if (keyError) {
+    return NextResponse.json(
+      { error: keyError },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
   try {
-    const { payload } = auth;
+    const { payload, user } = auth;
     const { bucket } = getR2Config();
     const s3 = getR2Client();
 
@@ -538,9 +594,11 @@ export async function DELETE(request: Request) {
     await payload.delete({
       collection: 'r2-file-meta',
       where: { r2Key: { equals: key } },
+      overrideAccess: false,
+      user,
     });
 
-    const cmsMatches = await findMatchingCmsDocs(payload, key);
+    const cmsMatches = await findMatchingCmsDocs(payload, user, key);
     for (const match of cmsMatches) {
       await payload.db.deleteOne({
         collection: match.collection,
@@ -550,15 +608,18 @@ export async function DELETE(request: Request) {
 
     safeRevalidatePublicRoutes();
 
-    return NextResponse.json({
-      deletedKey: key,
-      removedCmsRecords: cmsMatches.length,
-    });
+    return NextResponse.json(
+      {
+        deletedKey: key,
+        removedCmsRecords: cmsMatches.length,
+      },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     console.error('[R2 Admin API] Lỗi DELETE /api/admin/r2-files:', error);
     return NextResponse.json(
       { error: 'Không thể xóa tệp khỏi Cloudflare R2 Bucket.' },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }

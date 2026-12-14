@@ -1,4 +1,5 @@
 import type { GlobalConfig, Validate } from 'payload';
+import { isAdminAccess } from '../access/isAdmin';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
 import { createOrderedTagArrayField } from '../utils/tags';
@@ -68,6 +69,7 @@ export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   access: {
     read: () => true,
+    update: isAdminAccess,
   },
   label: 'Cài đặt Trang & Thông tin Cá nhân',
   hooks: {

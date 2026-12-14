@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload';
+import { isAdminAccess } from '../access/isAdmin';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
 
@@ -6,6 +7,7 @@ export const CV: GlobalConfig = {
   slug: 'cv',
   access: {
     read: () => true,
+    update: isAdminAccess,
   },
   label: 'Hồ sơ CV (PDF)',
   hooks: {

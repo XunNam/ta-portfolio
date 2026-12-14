@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload';
+import { isAdminAccess } from '../access/isAdmin';
 
 const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB tối ưu cho Vercel Serverless
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
@@ -14,6 +15,9 @@ export const Media: CollectionConfig = {
   slug: 'media',
   access: {
     read: () => true,
+    create: isAdminAccess,
+    update: isAdminAccess,
+    delete: isAdminAccess,
   },
   admin: {
     useAsTitle: 'alt',

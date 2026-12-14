@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload';
+import { isAdminAccess, isAdminUser } from '../access/isAdmin';
 import {
   createRevalidateCollectionHook,
   createRevalidateDeleteHook,
@@ -10,13 +11,16 @@ export const Projects: CollectionConfig = {
   slug: 'projects',
   access: {
     read: ({ req }) => {
-      if (req.user) return true;
+      if (isAdminUser(req.user)) return true;
       return {
         status: {
           equals: 'published',
         },
       };
     },
+    create: isAdminAccess,
+    update: isAdminAccess,
+    delete: isAdminAccess,
   },
   admin: {
     useAsTitle: 'title',

@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeHref } from '@/lib/url';
 import { hasRichTextContent, isLexicalState } from '@/payload/utils/richText';
 import type { LexicalNode, RichTextValue } from '@/types/portfolio';
 
@@ -192,10 +193,11 @@ function renderNode(node: LexicalNode, key: React.Key): React.ReactNode {
 
     case 'link':
     case 'autolink': {
-      const url =
+      const rawUrl =
         (typeof node.fields?.url === 'string' && node.fields.url) ||
         (typeof node.url === 'string' && node.url) ||
         '#';
+      const url = sanitizeHref(rawUrl, '#');
       const openNewTab =
         Boolean(node.fields?.newTab ?? node.newTab) || /^https?:\/\//i.test(url);
 

@@ -15,6 +15,8 @@ import type {
 import { hasRichTextContent, isLexicalState } from '@/payload/utils/richText';
 import { normalizeOrderedTagLabels } from '@/payload/utils/tags';
 import { normalizeBentoLayout } from '@/lib/bento-layout';
+import { sanitizeHttpUrl } from '@/lib/url';
+import { isAdminUser } from '@/payload/access/isAdmin';
 
 async function getSafePayload(): Promise<Payload | null> {
   try {
@@ -30,8 +32,8 @@ export async function isAdminAuthenticated(reqHeaders: Headers): Promise<boolean
   if (!payload) return false;
 
   try {
-    const { user } = await payload.auth({ headers: reqHeaders });
-    return Boolean(user);
+    const { user, permissions } = await payload.auth({ headers: reqHeaders });
+    return isAdminUser(user) && permissions.canAccessAdmin === true;
   } catch {
     return false;
   }
@@ -61,7 +63,7 @@ function asRichText(value: unknown): RichTextValue {
 function normalizeImageMedia(value: unknown): ImageMedia | null {
   if (!value || typeof value !== 'object') return null;
   const doc = value as Record<string, unknown>;
-  const url = asString(doc.url);
+  const url = sanitizeHttpUrl(asString(doc.url));
   if (!url) return null;
 
   return {
@@ -78,7 +80,7 @@ function normalizeImageMedia(value: unknown): ImageMedia | null {
 function normalizeDocumentMedia(value: unknown): DocumentMedia | null {
   if (!value || typeof value !== 'object') return null;
   const doc = value as Record<string, unknown>;
-  const url = asString(doc.url);
+  const url = sanitizeHttpUrl(asString(doc.url));
   if (!url) return null;
 
   return {
@@ -116,8 +118,8 @@ function normalizeProject(doc: Record<string, unknown>): Project {
     sortOrder: typeof doc.sortOrder === 'number' ? doc.sortOrder : 0,
     role: asString(doc.role),
     year: asString(doc.year),
-    liveUrl: asOptionalString(doc.liveUrl),
-    githubUrl: asOptionalString(doc.githubUrl),
+    liveUrl: sanitizeHttpUrl(asOptionalString(doc.liveUrl)),
+    githubUrl: sanitizeHttpUrl(asOptionalString(doc.githubUrl)),
     coverImage: normalizeImageMedia(doc.coverImage),
     gallery: gallery.length > 0 ? gallery : undefined,
     techStack: normalizeOrderedTagLabels(doc.techStack),
@@ -137,6 +139,7 @@ export async function getHeroData(): Promise<HeroGlobal | null> {
   try {
     const doc = (await payload.findGlobal({
       slug: 'hero',
+      overrideAccess: false,
       depth: 1,
     })) as unknown as Record<string, unknown>;
 
@@ -170,6 +173,7 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
   try {
     const doc = (await payload.findGlobal({
       slug: 'site-settings',
+      overrideAccess: false,
       depth: 1,
     })) as unknown as Record<string, unknown>;
 
@@ -199,7 +203,7 @@ export async function getSiteSettings(): Promise<SiteSettingsGlobal | null> {
       .map((item): SocialLinkItem | null => {
         if (!item || typeof item !== 'object') return null;
         const social = item as Record<string, unknown>;
-        const url = asString(social.url);
+        const url = sanitizeHttpUrl(asString(social.url));
         if (!url) return null;
         const rawPlatform = asString(social.platform, 'website');
         const platform = (
@@ -244,6 +248,7 @@ export async function getCVData(): Promise<CVGlobal | null> {
   try {
     const doc = (await payload.findGlobal({
       slug: 'cv',
+      overrideAccess: false,
       depth: 1,
     })) as unknown as Record<string, unknown>;
 
@@ -266,6 +271,7 @@ export async function getPublishedExperiences(): Promise<Experience[]> {
   try {
     const result = await payload.find({
       collection: 'experiences',
+      overrideAccess: false,
       where: {
         status: {
           equals: 'published',
@@ -302,6 +308,7 @@ export async function getPublishedProjects(): Promise<Project[]> {
   try {
     const result = await payload.find({
       collection: 'projects',
+      overrideAccess: false,
       where: {
         status: {
           equals: 'published',
@@ -340,6 +347,7 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
   try {
     const result = await payload.find({
       collection: 'projects',
+      overrideAccess: false,
       where: {
         and: [
           {

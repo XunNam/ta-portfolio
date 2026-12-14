@@ -45,9 +45,28 @@ npm run dev
 ```
 Mở `http://localhost:3000` (Portfolio) hoặc `http://localhost:3000/admin` (Payload CMS).
 
+Nếu cơ sở dữ liệu chưa có tài khoản quản trị, dùng PowerShell 7 để khởi tạo qua kết nối MongoDB đã cấu hình.
+
+```powershell
+$env:FIRST_ADMIN_EMAIL = Read-Host "Email quản trị"
+$env:FIRST_ADMIN_PASSWORD = Read-Host "Mật khẩu quản trị (tối thiểu 15 ký tự)" -MaskInput
+try {
+    npm run admin:bootstrap
+} finally {
+    Remove-Item Env:FIRST_ADMIN_EMAIL, Env:FIRST_ADMIN_PASSWORD
+}
+```
+
+Sau khi tạo tài khoản, vào `/admin` để đăng nhập. Tài khoản quản trị đang hoạt động có thể tạo thêm tài khoản trong collection `users`.
+
 ### 2. Deploy lên Vercel
 1. Import repository `XunNam/ta-portfolio` trên Vercel.
 2. Sao chép toàn bộ các biến từ `.env.example` vào **Project Settings → Environment Variables** (cập nhật `NEXT_PUBLIC_SITE_URL` sang domain Vercel).
-3. Đảm bảo MongoDB Atlas cho phép Network Access (`0.0.0.0/0`) và Cloudflare R2 đã bật Public URL + CORS cho domain Vercel.
+3. Giới hạn IP Access List của Atlas theo địa chỉ thoát của máy chủ hoặc dùng kết nối riêng khi hạ tầng hỗ trợ. Cấp cho tài khoản chạy ứng dụng quyền đọc và ghi trên cơ sở dữ liệu của Portfolio.
+4. Dùng token R2 `Object Read & Write` giới hạn ở bucket Portfolio. Bật Public URL cho bucket chứa tệp công khai và giới hạn CORS theo các nguồn cần tải ảnh hoặc PDF.
+
+Các yêu cầu ghi dữ liệu từ trình duyệt dùng nguồn đã cấu hình. Đặt `NEXT_PUBLIC_SITE_URL` theo đúng nguồn mở trang quản trị, bao gồm cổng nếu chạy khác cổng mặc định. Ứng dụng cũng nhận hai tên miền chuẩn do Vercel cung cấp qua `VERCEL_URL` và `VERCEL_PROJECT_PRODUCTION_URL`.
+
+Ảnh được phục vụ trực tiếp từ nguồn lưu trữ. Bộ tối ưu ảnh trên máy chủ Next.js đang tắt để tránh đường xử lý bị ảnh hưởng bởi [GHSA-2464-fhr4-w9xw](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw).
 
 > **Ghi chú tương thích ngược MongoDB Atlas:** Hệ thống luôn kết nối cố định tới database `ta-portfolio` qua `DATABASE_URI`, không ghi đè hay drop dữ liệu khi khởi động để đảm bảo xóa/clone lại repo hoặc redeploy Vercel vẫn khôi phục tức thì toàn bộ nội dung CMS và tệp R2.

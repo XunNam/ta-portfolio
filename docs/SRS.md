@@ -267,6 +267,7 @@ flowchart LR
 - **Mô tả:** Hệ thống quản trị nội dung tích hợp thẳng vào Next.js App Router tại route `/admin`, kết nối cố định tới cơ sở dữ liệu trên **MongoDB Atlas** (`DATABASE_URI`) và lưu trữ file upload (`media`, `documents`) trên **Cloudflare R2 Bucket** thông qua `@payloadcms/storage-s3`.
 - **Quyền truy cập & Chức năng:**
   - Bảo vệ bởi Payload Authentication (Collection `users`). Chỉ chủ sở hữu / tài khoản được cấp quyền mới được truy cập `/admin` và `/admin/r2-files`.
+  - Chủ sở hữu tạo tài khoản quản trị đầu tiên bằng lệnh `npm run admin:bootstrap` trên máy có quyền truy cập MongoDB. Quản trị viên đã đăng nhập cấp các tài khoản tiếp theo.
   - Quản lý **3 Globals** (`hero`, `site-settings`, `cv`) và **6 Collections** (`users`, `projects`, `experiences`, `media`, `documents`, `r2-file-meta`).
   - **Không viết REST CRUD API thủ công cho dữ liệu công khai:** Frontend sử dụng `getPayload({ config })` (Payload **Local API**) trực tiếp trong Server Components.
   - **Tương thích ngược & Seed an toàn:** Mọi cập nhật schema CMS chỉ bổ sung trường optional hoặc có `defaultValue`; không drop/reset DB khi khởi động app; script seed chỉ chạy thủ công và hoạt động theo cơ chế idempotent (chỉ chèn khi trống).
@@ -465,7 +466,7 @@ flowchart LR
 - **CMS, Database & Object Storage:** Payload CMS 3.0 (`payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/storage-s3`, `@aws-sdk/client-s3`, `@payloadcms/richtext-lexical`) kết nối **MongoDB Atlas** (`DATABASE_URI`) và lưu tệp trên **Cloudflare R2 Bucket**.
 - **Upload Validation & Giới hạn Vercel Serverless:** Collection `documents` (PDF CV) chỉ cho phép MIME type `application/pdf`; Collection `media` chỉ cho phép ảnh (`image/jpeg`, `image/png`, `image/webp`, `image/avif`). Khuyến nghị giới hạn tệp upload qua Serverless Route ở mức **`<= 4MB`** để tương thích trần payload `4.5MB` của Vercel Hobby/Pro.
 - **Cấu hình Cloud bắt buộc:**
-  - **MongoDB Atlas:** Cho phép Network Access (`0.0.0.0/0` hoặc Vercel integration) để Serverless Functions kết nối ổn định.
+  - **MongoDB Atlas:** Giới hạn IP Access List theo địa chỉ thoát của máy chủ hoặc dùng kết nối riêng khi hạ tầng hỗ trợ. Tài khoản ứng dụng chỉ có quyền đọc và ghi trên cơ sở dữ liệu Portfolio.
   - **Cloudflare R2:** Bật Public URL (`r2.dev` hoặc custom domain), tạo API Token quyền `Object Read & Write` theo bucket, và cấu hình **CORS** cho `http://localhost:3000` + domain Vercel để iframe/trình duyệt tải được ảnh & PDF.
 - **Biến môi trường (`.env.example` / `.env.local` / Vercel Env):** `DATABASE_URI`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_SITE_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`, `R2_PUBLIC_URL` (tuyệt đối không commit `.env.local` lên Git).
 - **Tương thích ngược MongoDB Atlas & Khôi phục Tức thì (Zero-Data-Loss Re-bootstrap):**

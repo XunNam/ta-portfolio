@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "generate:importmap": "payload generate:importmap",
+    "admin:bootstrap": "node --env-file-if-exists=.env.local --import tsx src/scripts/bootstrap-admin.ts",
     "seed": "tsx src/scripts/seed.ts"
   },
   "dependencies": {
@@ -26,7 +27,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-grid-layout": "^2.4.0",
-    "sharp": "^0.34.5"
+    "sharp": "0.35.6"
   },
   "overrides": {
     "sharp": "$sharp"

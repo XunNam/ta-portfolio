@@ -220,7 +220,7 @@
 - **Độ ưu tiên:** `Must-have (MVP)`
 - **Acceptance Criteria (AC):**
   - [ ] Cài đặt và cấu hình thành công `payload`, `@payloadcms/next`, `@payloadcms/db-mongodb`, `@payloadcms/storage-s3`, `@aws-sdk/client-s3` kết nối tới `DATABASE_URI` (MongoDB Atlas) và Bucket Cloudflare R2.
-  - [ ] Truy cập `/admin` hiển thị trang đăng nhập / quản trị Payload CMS; tài khoản Admin tự đăng ký & cấp quyền quản trị được trong collection `users`.
+  - [ ] Truy cập `/admin` hiển thị trang đăng nhập hoặc quản trị Payload CMS. Chủ sở hữu tạo tài khoản đầu tiên bằng lệnh khởi tạo. Quản trị viên đã đăng nhập tạo thêm tài khoản trong collection `users`.
   - [ ] Các Server Components của Next.js lấy dữ liệu qua `getPayload({ config })` (Local API), giữ tương thích ngược schema khi nâng cấp.
 - **Prototype Note:** `N/A — Backend/Code-only`.
 

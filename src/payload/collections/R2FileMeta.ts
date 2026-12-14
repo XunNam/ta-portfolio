@@ -1,12 +1,13 @@
 import type { CollectionConfig } from 'payload';
+import { isAdminAccess } from '../access/isAdmin';
 
 export const R2FileMeta: CollectionConfig = {
   slug: 'r2-file-meta',
   access: {
-    read: ({ req }) => Boolean(req.user),
-    create: ({ req }) => Boolean(req.user),
-    update: ({ req }) => Boolean(req.user),
-    delete: ({ req }) => Boolean(req.user),
+    read: isAdminAccess,
+    create: isAdminAccess,
+    update: isAdminAccess,
+    delete: isAdminAccess,
   },
   admin: {
     useAsTitle: 'r2Key',

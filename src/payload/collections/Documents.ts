@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload';
+import { isAdminAccess } from '../access/isAdmin';
 import {
   createRevalidateCollectionHook,
   createRevalidateDeleteHook,
@@ -10,6 +11,9 @@ export const Documents: CollectionConfig = {
   slug: 'documents',
   access: {
     read: () => true,
+    create: isAdminAccess,
+    update: isAdminAccess,
+    delete: isAdminAccess,
   },
   admin: {
     useAsTitle: 'filename',

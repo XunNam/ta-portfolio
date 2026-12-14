@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mongooseAdapter } from '@payloadcms/db-mongodb';
@@ -10,6 +11,7 @@ import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
 import { buildR2PublicUrl, getR2Config, isR2Configured } from '../lib/r2';
+import { getAllowedOrigins } from '../lib/url';
 import { Documents } from './collections/Documents';
 import { Experiences } from './collections/Experiences';
 import { Media } from './collections/Media';
@@ -25,6 +27,38 @@ const dirname = path.dirname(filename);
 
 const r2Config = getR2Config();
 const r2Enabled = isR2Configured();
+const allowedOrigins = getAllowedOrigins();
+
+const INSECURE_PLACEHOLDER_SECRETS = new Set([
+  'dev-placeholder-secret-change-in-env',
+  'replace-with-a-strong-random-secret-at-least-32-chars',
+]);
+
+function resolvePayloadSecret(): string {
+  const raw = (process.env.PAYLOAD_SECRET ?? '').trim();
+  const isPlaceholder = INSECURE_PLACEHOLDER_SECRETS.has(raw);
+  const isStrong = raw.length >= 32 && !isPlaceholder;
+
+  if (isStrong) {
+    return raw;
+  }
+
+  const isProdRuntime =
+    process.env.NODE_ENV === 'production' &&
+    process.env.NEXT_PHASE !== 'phase-production-build';
+
+  if (isProdRuntime) {
+    throw new Error(
+      '[Security] Thiếu hoặc cấu hình yếu biến môi trường PAYLOAD_SECRET (yêu cầu chuỗi ngẫu nhiên >= 32 ký tự trong môi trường production).',
+    );
+  }
+
+  if (raw && !isPlaceholder) {
+    return raw;
+  }
+
+  return crypto.randomBytes(32).toString('hex');
+}
 
 function makeR2FileURL(defaultPrefix: string) {
   return ({
@@ -49,6 +83,12 @@ export default buildConfig({
     components: {
       afterNavLinks: ['@/components/admin/R2NavLink#R2NavLink'],
       views: {
+        createFirstUser: {
+          Component: '@/components/admin/FirstAdminSetupView#FirstAdminSetupView',
+        },
+        logout: {
+          Component: '@/components/admin/AdminLogoutView#AdminLogoutView',
+        },
         r2Files: {
           Component: '@/components/admin/R2FileManagerView#R2FileManagerView',
           path: '/r2-files',
@@ -61,13 +101,15 @@ export default buildConfig({
   },
   collections: [Users, Media, Documents, Experiences, Projects, R2FileMeta],
   globals: [Hero, SiteSettings, CV],
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
   editor: lexicalEditor({
     features: ({ defaultFeatures }) => [
       ...defaultFeatures,
       FixedToolbarFeature(),
     ],
   }),
-  secret: process.env.PAYLOAD_SECRET || 'dev-placeholder-secret-change-in-env',
+  secret: resolvePayloadSecret(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
@@ -78,6 +120,7 @@ export default buildConfig({
   plugins: [
     s3Storage({
       enabled: r2Enabled,
+      clientUploads: false,
       alwaysInsertFields: true,
       bucket: r2Config.bucket || 'ta-portfolio-assets',
       config: {

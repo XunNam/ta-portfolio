@@ -13,11 +13,24 @@ interface ProjectDetailPageProps {
   }>;
 }
 
+function safeDecodeSlug(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({
   params,
 }: ProjectDetailPageProps): Promise<Metadata> {
   const { slug: rawSlug } = await params;
-  const slug = decodeURIComponent(rawSlug);
+  const slug = safeDecodeSlug(rawSlug);
+  if (!slug) {
+    return {
+      title: 'Không tìm thấy dự án | T.Anh // Dev',
+    };
+  }
   const [project, siteSettings] = await Promise.all([
     getProjectBySlug(slug),
     getSiteSettings(),
@@ -71,7 +84,10 @@ export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {
   const { slug: rawSlug } = await params;
-  const slug = decodeURIComponent(rawSlug);
+  const slug = safeDecodeSlug(rawSlug);
+  if (!slug) {
+    notFound();
+  }
 
   const [project, allPublished] = await Promise.all([
     getProjectBySlug(slug),

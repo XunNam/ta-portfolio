@@ -33,8 +33,35 @@ function buildR2RemotePatterns(): RemotePattern[] {
 
 const nextConfig: NextConfig = {
   images: {
-    unoptimized: false,
+    // Serve portfolio images directly while the bundled optimizer is affected by GHSA-2464-fhr4-w9xw.
+    unoptimized: true,
     remotePatterns: buildR2RemotePatterns(),
+  },
+  async headers() {
+    const securityHeaders = [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=()',
+      },
+      ...(process.env.NODE_ENV === 'production'
+        ? [
+            {
+              key: 'Strict-Transport-Security',
+              value: 'max-age=31536000; includeSubDomains',
+            },
+          ]
+        : []),
+    ];
+
+    return [
+      {
+        source: '/(.*)',
+        headers: securityHeaders,
+      },
+    ];
   },
 };
 

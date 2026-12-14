@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload';
+import { isAdminAccess } from '../access/isAdmin';
 import { createRevalidateGlobalHook } from '../hooks/revalidate';
 import { ensureLexicalAfterRead } from '../utils/richText';
 
@@ -6,6 +7,7 @@ export const Hero: GlobalConfig = {
   slug: 'hero',
   access: {
     read: () => true,
+    update: isAdminAccess,
   },
   label: 'Hero Section',
   hooks: {

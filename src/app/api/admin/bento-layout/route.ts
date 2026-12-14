@@ -1,40 +1,10 @@
-import config from '@payload-config';
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
-import { getPayload, type Payload } from 'payload';
 
+import { NO_STORE_HEADERS, requireAuthenticatedAdmin } from '@/lib/admin-auth';
 import { DEFAULT_BENTO_LAYOUT, normalizeBentoLayout } from '@/lib/bento-layout';
 
 export const dynamic = 'force-dynamic';
-
-async function requireAuthenticatedAdmin(request: Request): Promise<
-  | { ok: true; payload: Payload }
-  | { ok: false; response: NextResponse }
-> {
-  try {
-    const payload = await getPayload({ config });
-    const { user } = await payload.auth({ headers: request.headers });
-    if (!user) {
-      return {
-        ok: false,
-        response: NextResponse.json(
-          { error: 'Bạn cần đăng nhập tài khoản Quản trị (/admin) để chỉnh sửa bố cục.' },
-          { status: 401 },
-        ),
-      };
-    }
-    return { ok: true, payload };
-  } catch (error) {
-    console.error('[Bento Layout API] Lỗi xác thực Payload:', error);
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: 'Không thể kết nối hệ thống xác thực CMS.' },
-        { status: 500 },
-      ),
-    };
-  }
-}
 
 function safeRevalidateHome() {
   try {
@@ -45,20 +15,23 @@ function safeRevalidateHome() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAuthenticatedAdmin(request);
+  const auth = await requireAuthenticatedAdmin(request, { requireSameOrigin: true });
   if (!auth.ok) return auth.response;
 
   let body: { bentoLayout?: unknown };
   try {
     body = (await request.json()) as { bentoLayout?: unknown };
   } catch {
-    return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Dữ liệu gửi lên không hợp lệ.' },
+      { status: 400, headers: NO_STORE_HEADERS },
+    );
   }
 
   if (!body || typeof body.bentoLayout !== 'object' || body.bentoLayout === null) {
     return NextResponse.json(
       { error: 'Thiếu dữ liệu cấu hình bố cục bentoLayout.' },
-      { status: 400 },
+      { status: 400, headers: NO_STORE_HEADERS },
     );
   }
 
@@ -67,6 +40,8 @@ export async function PATCH(request: Request) {
   try {
     await auth.payload.updateGlobal({
       slug: 'site-settings',
+      overrideAccess: false,
+      user: auth.user,
       data: {
         bentoLayout: normalized,
       },
@@ -74,25 +49,30 @@ export async function PATCH(request: Request) {
 
     safeRevalidateHome();
 
-    return NextResponse.json({
-      bentoLayout: normalized,
-    });
+    return NextResponse.json(
+      {
+        bentoLayout: normalized,
+      },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     console.error('[Bento Layout API] Lỗi cập nhật SiteSettings:', error);
     return NextResponse.json(
       { error: 'Không thể lưu cấu hình bố cục Bento vào CMS.' },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }
 
 export async function DELETE(request: Request) {
-  const auth = await requireAuthenticatedAdmin(request);
+  const auth = await requireAuthenticatedAdmin(request, { requireSameOrigin: true });
   if (!auth.ok) return auth.response;
 
   try {
     await auth.payload.updateGlobal({
       slug: 'site-settings',
+      overrideAccess: false,
+      user: auth.user,
       data: {
         bentoLayout: DEFAULT_BENTO_LAYOUT,
       },
@@ -100,14 +80,17 @@ export async function DELETE(request: Request) {
 
     safeRevalidateHome();
 
-    return NextResponse.json({
-      bentoLayout: DEFAULT_BENTO_LAYOUT,
-    });
+    return NextResponse.json(
+      {
+        bentoLayout: DEFAULT_BENTO_LAYOUT,
+      },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch (error) {
     console.error('[Bento Layout API] Lỗi khôi phục mặc định:', error);
     return NextResponse.json(
       { error: 'Không thể khôi phục bố cục mặc định.' },
-      { status: 500 },
+      { status: 500, headers: NO_STORE_HEADERS },
     );
   }
 }
