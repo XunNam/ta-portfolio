@@ -34,8 +34,9 @@ export function HeroSection({ hero, githubUrl }: HeroSectionProps) {
             id="hero-headline"
             className="font-display font-bold text-[32px] md:text-[48px] leading-[1.18] md:leading-[1.12] tracking-[-0.025em] text-[var(--text-primary)] whitespace-pre-line"
           >
-            {hero.headline}
+            Bùi Thế Anh
           </h1>
+          <p className="font-display text-xl font-semibold">{hero.headline}</p>
           {hasRichTextContent(hero.subheadline) && (
             <RichTextContent
               content={hero.subheadline}

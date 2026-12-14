@@ -11,23 +11,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${siteUrl}/`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 1,
     },
     {
       url: `${siteUrl}/cv`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
     },
   ];
 
   const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
     url: `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
-    lastModified: project.updatedAt ? new Date(project.updatedAt) : new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.7,
+    lastModified: Number.isFinite(Date.parse(project.updatedAt ?? "")) ? project.updatedAt : undefined,
   }));
 
   return [...staticRoutes, ...projectRoutes];

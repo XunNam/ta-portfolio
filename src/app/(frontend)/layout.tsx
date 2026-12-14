@@ -17,12 +17,14 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 const inter = Inter({
+  preload: false,
   subsets: ['latin', 'vietnamese'],
   variable: '--font-inter',
   display: 'swap',
 });
 
 const jetBrainsMono = JetBrains_Mono({
+  preload: false,
   subsets: ['latin', 'vietnamese'],
   variable: '--font-jetbrains',
   display: 'swap',
@@ -46,6 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = `${brandName} — ${roleTitle}`;
 
   return {
+    robots: process.env.VERCEL_ENV === 'preview' ? { index: false, follow: false } : undefined,
     metadataBase: new URL(siteUrl),
     title,
     description,

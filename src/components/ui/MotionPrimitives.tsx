@@ -12,7 +12,7 @@ export interface RevealProps {
 export function Reveal({ children, delay = 0, className = '' }: RevealProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{
@@ -36,7 +36,6 @@ export interface CardRevealProps {
 
 const CARD_VARIANTS: Variants = {
   offscreen: {
-    opacity: 0,
     y: 32,
     scale: 0.94,
     transition: {

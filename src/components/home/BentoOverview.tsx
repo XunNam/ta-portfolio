@@ -5,6 +5,7 @@ import type { BentoCardId, HeroGlobal, SiteSettingsGlobal } from '@/types/portfo
 import { ContactCard } from './ContactCard';
 import { SpotifyWidget } from './SpotifyWidget';
 import { AiWorkflowBentoCard } from './bento/AiWorkflowBentoCard';
+import { BentoGridStatic } from './bento/BentoGridStatic';
 import { BentoGridShell } from './bento/BentoGridShell';
 import { ProfileBentoCard } from './bento/ProfileBentoCard';
 import { TechStackBentoCard } from './bento/TechStackBentoCard';
@@ -64,30 +65,31 @@ export function BentoOverview({
     ),
   };
 
+  const sectionHeader = (
+    <div>
+      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)]">
+        01 // GIỚI THIỆU &amp; HỆ THỐNG LÀM VIỆC
+      </p>
+      <h2 id="bento-section-title" className="mt-1 font-display font-bold text-[24px] md:text-[30px] leading-[1.25] tracking-[-0.02em] text-[var(--text-primary)]">
+        {siteSettings.roleTitle || "Kỹ sư Phần mềm · Frontend & Quy trình AI"}
+      </h2>
+    </div>
+  );
+
   return (
     <section
       id="about"
       aria-labelledby="bento-section-title"
       className="max-w-[1200px] mx-auto px-4 md:px-6 pb-10 md:pb-16 scroll-mt-24"
     >
-      <BentoGridShell
-        initialLayout={layoutConfig}
-        cards={cards}
-        canEditLayout={canEditLayout}
-        sectionHeader={
-          <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)]">
-              01 // GIỚI THIỆU &amp; HỆ THỐNG LÀM VIỆC
-            </p>
-            <h2
-              id="bento-section-title"
-              className="mt-1 font-display font-bold text-[24px] md:text-[30px] leading-[1.25] tracking-[-0.02em] text-[var(--text-primary)]"
-            >
-              {siteSettings.roleTitle || 'Kỹ sư Phần mềm · Frontend & Quy trình AI'}
-            </h2>
-          </div>
-        }
-      />
+      {canEditLayout ? (
+        <BentoGridShell initialLayout={layoutConfig} cards={cards} canEditLayout sectionHeader={sectionHeader} />
+      ) : (
+        <>
+          <div className="mb-6">{sectionHeader}</div>
+          <BentoGridStatic layoutConfig={layoutConfig} cards={cards} />
+        </>
+      )}
     </section>
   );
 }

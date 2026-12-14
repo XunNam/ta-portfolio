@@ -11,6 +11,7 @@ export interface PDFViewerFrameProps {
 }
 
 export function PDFViewerFrame({ pdfDocument }: PDFViewerFrameProps) {
+  const [showPreview, setShowPreview] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const embedUrl = `${pdfDocument.url}#view=FitH&toolbar=1`;
 
@@ -24,6 +25,7 @@ export function PDFViewerFrame({ pdfDocument }: PDFViewerFrameProps) {
           accentDotColor="primary"
           bodyClassName="p-0"
         >
+          {showPreview ? (
           <div className="relative w-full bg-[#FFFDF6]">
             {!iframeLoaded && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--bg-surface)] text-[var(--text-secondary)]">
@@ -41,6 +43,13 @@ export function PDFViewerFrame({ pdfDocument }: PDFViewerFrameProps) {
               className="w-full min-h-[78vh] bg-[#FFFDF6] block border-0"
             />
           </div>
+
+          ) : (
+            <button type="button" onClick={() => setShowPreview(true)}
+              className="m-4 min-h-[44px] rounded-md border px-4 font-medium">
+              Xem trước CV PDF ({formatFileSize(pdfDocument.filesize)})
+            </button>
+          )}
 
           <div className="bg-[var(--bg-surface-elevated)] border-t border-[var(--border-hairline)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-[12px] text-[var(--text-muted)]">

@@ -78,6 +78,10 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imgRef}
+              loading="lazy"
+              decoding="async"
+              width={480}
+              height={104}
               src={badgeSvgUrl}
               alt="Thẻ trạng thái nghe nhạc Spotify cá nhân"
               onLoad={() => setStatus('loaded')}

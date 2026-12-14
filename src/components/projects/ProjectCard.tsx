@@ -37,6 +37,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
 
   return (
     <Link
+      prefetch={false}
       href={`/projects/${encodeURIComponent(project.slug)}`}
       className="group h-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[12px] overflow-hidden flex flex-col hover:border-[var(--border-strong)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] focus-visible:outline-offset-2"
     >

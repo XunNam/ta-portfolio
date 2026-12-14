@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import type { ImageMedia } from '@/types/portfolio';
 
 export interface HeroAvatarProps {
@@ -10,6 +9,7 @@ export interface HeroAvatarProps {
 
 export function HeroAvatar({ avatar }: HeroAvatarProps) {
   const [hasError, setHasError] = useState(false);
+  const [useOriginal, setUseOriginal] = useState(false);
 
   if (hasError || !avatar?.url) {
     return (
@@ -26,14 +26,18 @@ export function HeroAvatar({ avatar }: HeroAvatarProps) {
 
   return (
     <div className="relative w-full aspect-[4/3] rounded-[12px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-      <Image
+      <img
         src={avatar.url}
         alt={avatar.alt || 'Ảnh đại diện tác giả'}
-        fill
-        priority
+        fetchPriority="high"
         sizes="(max-width: 1024px) 100vw, 420px"
-        className="object-cover"
-        onError={() => setHasError(true)}
+        decoding="async"
+        srcSet={useOriginal ? undefined : avatar.variants?.map(({ url, width }) => url + " " + width + "w").join(", ") || undefined}
+        className="absolute inset-0 h-full w-full object-cover"
+        onError={() => {
+          if (!useOriginal && avatar.variants?.length) setUseOriginal(true);
+          else setHasError(true);
+        }}
       />
     </div>
   );

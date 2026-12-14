@@ -48,11 +48,13 @@ export async function generateMetadata({
 
   return {
     title: pageTitle,
+    alternates: { canonical: `/projects/${encodeURIComponent(project.slug)}` },
     description: summaryText,
     openGraph: {
       title: pageTitle,
       description: summaryText,
       type: 'article',
+      url: `/projects/${encodeURIComponent(project.slug)}`,
       locale: 'vi_VN',
       ...(previewImage?.url
         ? {

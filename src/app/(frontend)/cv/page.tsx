@@ -17,7 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = cv?.pageTitle?.trim() || 'Hồ sơ năng lực (CV)';
 
   return {
-    title: `${title} | T.Anh // Dev`,
+    title: `${title} | Bùi Thế Anh`,
+    alternates: { canonical: "/cv" },
+    openGraph: { title: `${title} | Bùi Thế Anh`, url: "/cv" },
     description:
       richTextToPlainText(cv?.pageSubtitle) ||
       'Xem trực tuyến và tải xuống bản CV PDF mới nhất của Bùi Thế Anh.',

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import type { ImageMedia } from '@/types/portfolio';
 
 export interface ProjectThumbnailProps {
@@ -24,6 +23,7 @@ export function ProjectThumbnail({
   sizes = '(max-width: 768px) 100vw, 580px',
 }: ProjectThumbnailProps) {
   const [hasError, setHasError] = useState(false);
+  const [useOriginal, setUseOriginal] = useState(false);
   const aspectClass = aspectRatio === '16/9' ? 'aspect-[16/9]' : 'aspect-[16/10]';
 
   if (!image?.url || hasError) {
@@ -82,14 +82,19 @@ export function ProjectThumbnail({
     <div
       className={`relative w-full ${aspectClass} rounded-[8px] overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-subtle)]`}
     >
-      <Image
+      <img
         src={image.url}
         alt={image.alt || title}
-        fill
-        priority={priority}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         sizes={sizes}
-        onError={() => setHasError(true)}
-        className={`object-cover ${
+        decoding="async"
+        srcSet={useOriginal ? undefined : image.variants?.map(({ url, width }) => url + " " + width + "w").join(", ") || undefined}
+        onError={() => {
+          if (!useOriginal && image.variants?.length) setUseOriginal(true);
+          else setHasError(true);
+        }}
+        className={`absolute inset-0 h-full w-full object-cover ${
           hoverZoom
             ? 'transition-transform duration-300 ease-out group-hover:scale-[1.02]'
             : ''

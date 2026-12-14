@@ -34,6 +34,7 @@ export interface LexicalSerializedState {
 export type RichTextValue = string | LexicalSerializedState | null | undefined;
 
 export interface ImageMedia {
+  variants?: { url: string; width: number }[];
   id: string;
   url: string;
   alt: string;

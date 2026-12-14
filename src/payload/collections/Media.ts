@@ -28,6 +28,12 @@ export const Media: CollectionConfig = {
   },
   upload: {
     disableLocalStorage: true,
+    imageSizes: [480, 960, 1440].map((width) => ({
+      name: 'web-' + width,
+      width,
+      withoutEnlargement: true,
+      formatOptions: { format: 'webp', options: { quality: 78 } },
+    })),
     mimeTypes: [
       'image/jpeg',
       'image/png',

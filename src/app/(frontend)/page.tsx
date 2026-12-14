@@ -5,7 +5,7 @@ import { BentoOverview } from '@/components/home/BentoOverview';
 import { HeroSection } from '@/components/home/HeroSection';
 import { ProjectsSection } from '@/components/home/ProjectsSection';
 import { TimelineSection } from '@/components/home/TimelineSection';
-import { Reveal } from '@/components/ui/MotionPrimitives';
+import { JsonLd } from '@/components/seo/JsonLd';
 import {
   getHeroData,
   getPublishedExperiences,
@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const roleTitle =
     siteSettings?.roleTitle?.trim() ||
     'Kỹ sư Phần mềm & Lập trình Frontend Ứng dụng AI';
-  const title = `${brandName} — ${roleTitle}`;
+  const title = `Bùi Thế Anh | Portfolio – ${roleTitle}`;
   const description =
     siteSettings?.seoDefaultDescription?.trim() ||
     richTextToPlainText(heroData?.subheadline) ||
@@ -40,6 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title,
+    alternates: { canonical: "/" },
     description,
     openGraph: {
       title,
@@ -122,7 +123,9 @@ export default async function HomePage() {
       getSiteSettings(),
       getPublishedExperiences(),
       getPublishedProjects(),
-      isAdminAuthenticated(reqHeaders),
+      reqHeaders.has('cookie') || reqHeaders.has('authorization')
+        ? isAdminAuthenticated(reqHeaders)
+        : false,
     ]);
 
   const hero = heroData ?? FALLBACK_HERO;
@@ -135,28 +138,32 @@ export default async function HomePage() {
 
   return (
     <div className="pb-12">
-      <Reveal delay={0}>
-        <HeroSection hero={hero} githubUrl={githubUrl} />
-      </Reveal>
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        url: getSiteUrl() + "/",
+        mainEntity: {
+          "@type": "Person",
+          name: "Bùi Thế Anh",
+          alternateName: ["Bui The Anh", siteSettings.brandName],
+          url: getSiteUrl() + "/",
+          sameAs: [githubUrl],
+        },
+      }} />
+      <HeroSection hero={hero} githubUrl={githubUrl} />
 
-      <Reveal delay={0.04}>
-        <BentoOverview
-          siteSettings={siteSettings}
-          hero={hero}
-          canEditLayout={isAdmin}
-        />
-      </Reveal>
+      <BentoOverview
+        siteSettings={siteSettings}
+        hero={hero}
+        canEditLayout={isAdmin}
+      />
 
-      <Reveal delay={0.06}>
-        <TimelineSection experiences={experiences} />
-      </Reveal>
+      <TimelineSection experiences={experiences} />
 
-      <Reveal delay={0.08}>
-        <ProjectsSection
-          projects={projects}
-          sectionIndex={projectSectionIndex}
-        />
-      </Reveal>
+      <ProjectsSection
+        projects={projects}
+        sectionIndex={projectSectionIndex}
+      />
     </div>
   );
 }

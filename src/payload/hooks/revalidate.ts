@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
@@ -7,6 +7,11 @@ import type {
 } from 'payload';
 
 function safeRevalidate(paths: string[], log?: { warn?: (msg: unknown) => void }) {
+  try {
+    revalidateTag("portfolio-public");
+  } catch {
+    // CLI scripts do not have a Next.js cache context.
+  }
   for (const path of paths) {
     try {
       revalidatePath(path);
