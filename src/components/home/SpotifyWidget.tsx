@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ExternalLink, Music2 } from 'lucide-react';
 import { BentoCard } from '@/components/ui/BentoCard';
 
@@ -13,19 +13,23 @@ type WidgetStatus = 'loading' | 'loaded' | 'error';
 export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
   const cleanId = badgeId?.trim() ?? '';
   const [status, setStatus] = useState<WidgetStatus>('loading');
-  const imgRef = useRef<HTMLImageElement>(null);
+  // Dấu thời gian được tạo mỗi lần widget mount (tức mỗi lần reload trang).
+  // spotifystats.com trả `Cache-Control: max-age=14400` nên trình duyệt giữ bản SVG cũ
+  // tới 4 giờ; thêm query `?t=` làm URL luôn mới để ép tải lại bản nhạc đang phát
+  // mà không cần Ctrl + F5. Chỉ tạo ở client để tránh lệch hydration.
+  const [cacheKey, setCacheKey] = useState<number | null>(null);
 
   useEffect(() => {
     setStatus('loading');
-    const img = imgRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setStatus('loaded');
-    }
+    setCacheKey(Date.now());
   }, [cleanId]);
 
   if (!cleanId) return null;
 
-  const badgeSvgUrl = `https://spotifystats.com/badge/${encodeURIComponent(cleanId)}.svg`;
+  const badgeSvgUrl =
+    cacheKey === null
+      ? ''
+      : `https://spotifystats.com/badge/${encodeURIComponent(cleanId)}.svg?t=${cacheKey}`;
   const badgeOpenUrl = `https://spotifystats.com/badge/${encodeURIComponent(cleanId)}/open`;
 
   return (
@@ -75,21 +79,22 @@ export function SpotifyWidget({ badgeId }: SpotifyWidgetProps) {
                 className="absolute inset-0 rounded-[12px] bg-[var(--bg-subtle)] animate-pulse"
               />
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              ref={imgRef}
-              loading="lazy"
-              decoding="async"
-              width={480}
-              height={104}
-              src={badgeSvgUrl}
-              alt="Thẻ trạng thái nghe nhạc Spotify cá nhân"
-              onLoad={() => setStatus('loaded')}
-              onError={() => setStatus('error')}
-              className={`block w-full h-auto drop-shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 ${
-                status === 'loaded' ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
+            {badgeSvgUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={badgeSvgUrl}
+                decoding="async"
+                width={480}
+                height={104}
+                src={badgeSvgUrl}
+                alt="Thẻ trạng thái nghe nhạc Spotify cá nhân"
+                onLoad={() => setStatus('loaded')}
+                onError={() => setStatus('error')}
+                className={`block w-full h-auto drop-shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 ${
+                  status === 'loaded' ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            )}
           </a>
         )}
       </div>
