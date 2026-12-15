@@ -202,8 +202,8 @@ export function ProjectCaseStudy({
         {/* Sticky Sidebar (4 cols) */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
           <BentoCard
-            headerLeft="THÔNG SỐ DỰ ÁN"
-            headerRight="SPEC"
+            headerLeft="CHI TIẾT DỰ ÁN"
+            headerRight="DETAIL"
             accentDotColor="secondary"
             bodyClassName="gap-5"
           >

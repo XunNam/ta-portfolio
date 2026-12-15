@@ -53,7 +53,7 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
             }`}
           />
           <span className="font-mono text-[12px] font-medium tracking-[0.02em] text-[var(--text-secondary)] truncate">
-            {indexLabel} / {project.year || '2026'}
+            {project.year || '2026'}
           </span>
           {project.featured && (
             <span className="px-2 py-0.5 rounded-[4px] bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] font-mono text-[10px] font-medium uppercase tracking-[0.04em] shrink-0">
@@ -61,8 +61,8 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
             </span>
           )}
         </div>
-        <span className="font-mono text-[11px] font-medium text-[var(--text-muted)] truncate shrink-0 max-w-[160px]">
-          {project.role}
+        <span className="font-mono text-[11px] font-medium text-[var(--text-muted)] shrink-0">
+          {indexLabel}
         </span>
       </div>
 

@@ -9,13 +9,16 @@ export interface TimelineSectionProps {
   experiences: Experience[];
 }
 
-function formatRangeLabel(exp: Experience): string {
+/**
+ * Mốc thời gian dạng chữ. Với công việc đang làm ("Đến nay"), chỉ trả về
+ * "[Ngày bắt đầu] —" để phần kết thúc được thay bằng tag "Đến nay".
+ */
+function formatRangeLabel(exp: Experience, isOngoing: boolean): string {
   const start = exp.startDate?.trim() || '—';
-  const end = exp.endDate?.trim() ?? '';
-  if (exp.isCurrent || !end) {
-    return `${start} — Đến nay`;
+  if (isOngoing) {
+    return `${start} —`;
   }
-  return `${start} — ${end}`;
+  return `${start} — ${exp.endDate?.trim()}`;
 }
 
 export function TimelineSection({ experiences }: TimelineSectionProps) {
@@ -68,7 +71,7 @@ export function TimelineSection({ experiences }: TimelineSectionProps) {
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="font-mono text-[12px] font-medium text-[var(--text-secondary)]">
-                        {formatRangeLabel(exp)}
+                        {formatRangeLabel(exp, isOngoing)}
                       </span>
                       {isOngoing && <Tag variant="status-dot">Đến nay</Tag>}
                     </div>
