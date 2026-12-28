@@ -42,7 +42,7 @@ npm run generate:importmap  # chạy lại khi thêm/đổi component tham chi�
 - CORS/CSRF của Payload lấy từ `getAllowedOrigins()` (`src/lib/url.ts`) — gồm `NEXT_PUBLIC_SITE_URL`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL`; đặt `NEXT_PUBLIC_SITE_URL` đúng origin (kể cả cổng) khi dùng admin.
 - Mọi URL từ CMS đi qua `sanitizeHttpUrl` trước khi render.
 - Database cố định tên `ta-portfolio` qua `DATABASE_URI`; app không drop/ghi đè dữ liệu khi khởi động.
-- Security headers cấu hình trong `next.config.ts`; BotID bật bằng `NEXT_PUBLIC_BOTID_ENABLED=true` (`src/lib/botid-config.ts`, bảo vệ route login Payload).
+- Security headers cấu hình trong `next.config.ts`.
 
 ## Quy ước
 
