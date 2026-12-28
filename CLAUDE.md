@@ -15,6 +15,7 @@ npm run preview             # build OpenNext và chạy trên workerd cục bộ
 npm run payload migrate     # áp migration vào D1 cục bộ (thêm `:create` để sinh migration khi đổi schema)
 npm run deploy:database     # áp migration vào D1 thật
 npm run deploy              # build và deploy Worker (đọc `vars` trong wrangler.jsonc)
+node scripts/cloudflare.mjs import   # chép dữ liệu MongoDB Atlas sang D1 thật (`npm run import:atlas` cho D1 cục bộ)
 npm run start
 npm run typecheck           # tsc --noEmit — kiểm tra duy nhất của dự án
 npm run seed                # tsx src/scripts/seed.ts — nạp dữ liệu mẫu (idempotent)
@@ -24,6 +25,7 @@ npm run generate:importmap  # chạy lại khi thêm/đổi component tham chi�
 
 - Không có test runner và không có linter; dùng `npm run typecheck` (và `npm run build`) để kiểm chứng thay đổi.
 - Cấu hình: local dùng `.env.local` (mẫu `.env.example`, không commit); trên Cloudflare dùng `vars` trong `wrangler.jsonc` và `wrangler secret`. OpenNext đóng gói `.env*` vào Worker khi build.
+- Script `src/scripts/migrate-from-atlas.ts` đọc `MONGODB_URI` (đặt trong `.env.migrate`, không commit), sao lưu vào `backup-atlas/`, ghi qua tầng DB rồi đối chiếu. Cờ: `--dry-run`, `--reset` (xóa D1 đích), `--copy-files` (chép tệp sang bucket đích).
 - Dev server ghi log ra `.dev-*.log` (đã bị gitignore, không commit).
 
 ## Kiến trúc

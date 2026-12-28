@@ -36,6 +36,10 @@ coverage/
 .dev.vars*
 wrangler.remote.jsonc
 
+# Chuyển dữ liệu từ Atlas: chuỗi kết nối và bản sao lưu (chứa mã băm mật khẩu)
+.env.migrate
+backup-atlas/
+
 # Uploaded CMS local assets (giu lai .gitkeep)
 public/media/*
 !public/media/.gitkeep
