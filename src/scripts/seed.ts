@@ -9,14 +9,9 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 const SEED_CONTEXT = { disableRevalidate: true };
 
 async function runSeed() {
-  if (!process.env.DATABASE_URI) {
-    console.error('[Seed] Thiếu biến môi trường DATABASE_URI trong .env.local.');
-    process.exit(1);
-  }
-
   const { default: config } = await import('../payload/payload.config');
 
-  console.log('[Seed] Đang kết nối tới MongoDB Atlas (Payload Local API)...');
+  console.log('[Seed] Đang kết nối tới D1 (Payload Local API)...');
   const payload = await getPayload({ config });
 
   // 1. Hero Global (idempotent: chỉ chèn khi document chưa tồn tại trong DB)

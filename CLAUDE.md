@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Portfolio cá nhân (Next.js App Router + Payload CMS 3 nhúng trong cùng app, MongoDB Atlas, Cloudflare R2, deploy Vercel). Nội dung UI và comment viết bằng tiếng Việt. Xem thêm `AGENTS.md`: phiên bản Next.js ở đây (16.x) có breaking changes, hãy đọc `node_modules/next/dist/docs/` trước khi viết code Next.js.
 
+> **Đang chuyển đổi (nhánh `claude/project-thread-hgle1z`, chưa gộp vào `main`):** nhánh này chạy Cloudflare Workers (OpenNext), D1 và R2 binding. Các phần bên dưới về MongoDB và Vercel mô tả `main`. Chạy local: tạo `.dev.vars` (`PAYLOAD_SECRET`, `NEXT_PUBLIC_SITE_URL=http://localhost:8787`), nạp vào môi trường, `npm run payload migrate`, rồi `npm run preview`.
+
 ## Lệnh thường dùng
 
 ```powershell

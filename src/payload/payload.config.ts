@@ -1,16 +1,16 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mongooseAdapter } from '@payloadcms/db-mongodb';
+import { getCloudflareContext, type CloudflareContext } from '@opennextjs/cloudflare';
+import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite';
 import {
   FixedToolbarFeature,
   lexicalEditor,
 } from '@payloadcms/richtext-lexical';
-import { s3Storage } from '@payloadcms/storage-s3';
-import { buildConfig } from 'payload';
-import sharp from 'sharp';
+import { r2Storage } from '@payloadcms/storage-r2';
+import { buildConfig, type PayloadLogger } from 'payload';
 
-import { buildR2PublicUrl, getR2Config, isR2Configured } from '../lib/r2';
+import { buildR2PublicUrl } from '../lib/r2';
 import { getAllowedOrigins } from '../lib/url';
 import { Documents } from './collections/Documents';
 import { Experiences } from './collections/Experiences';
@@ -25,8 +25,6 @@ import { SiteSettings } from './globals/SiteSettings';
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
-const r2Config = getR2Config();
-const r2Enabled = isR2Configured();
 const allowedOrigins = getAllowedOrigins();
 
 const INSECURE_PLACEHOLDER_SECRETS = new Set([
@@ -74,6 +72,51 @@ function makeR2FileURL(defaultPrefix: string) {
   };
 }
 
+// Trong Worker, OpenNext cấp binding; ngoài Worker (next dev/build, CLI, script) lấy từ wrangler.
+async function getCloudflare(): Promise<CloudflareContext> {
+  if (typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers') {
+    return getCloudflareContext({ async: true });
+  }
+
+  // Ghép tên gói lúc chạy để bundler không đưa wrangler vào Worker.
+  const { getPlatformProxy } = await import(
+    /* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`
+  );
+  return getPlatformProxy({
+    environment: process.env.CLOUDFLARE_ENV,
+    // next build chạy nhiều tiến trình song song: dùng D1 trong bộ nhớ để không tranh khóa SQLite.
+    persist: process.env.NEXT_PHASE !== 'phase-production-build',
+    remoteBindings: process.env.PAYLOAD_CLOUDFLARE_REMOTE === 'true',
+  });
+}
+
+// Logger mặc định (pino) không chạy được trên Workers.
+function createConsoleLogger(): PayloadLogger {
+  const write =
+    (level: string, fn: typeof console.log) => (objOrMsg: unknown, msg?: string) => {
+      if (typeof objOrMsg === 'string') {
+        fn(JSON.stringify({ level, msg: objOrMsg }));
+        return;
+      }
+      const { err, ...rest } = (objOrMsg ?? {}) as Record<string, unknown>;
+      const error = err instanceof Error ? { message: err.message, stack: err.stack } : err;
+      fn(JSON.stringify({ level, ...rest, err: error, msg: msg ?? rest.msg }));
+    };
+
+  return {
+    level: 'info',
+    trace: () => {},
+    debug: () => {},
+    info: write('info', console.log),
+    warn: write('warn', console.warn),
+    error: write('error', console.error),
+    fatal: write('fatal', console.error),
+    silent: () => {},
+  } as unknown as PayloadLogger;
+}
+
+const cloudflare = await getCloudflare();
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -101,6 +144,10 @@ export default buildConfig({
   },
   collections: [Users, Media, Documents, Experiences, Projects, R2FileMeta],
   globals: [Hero, SiteSettings, CV],
+  // Workers chỉ cho PBKDF2 tối đa 100.000 vòng.
+  auth: {
+    passwordHashIterations: 100000,
+  },
   cors: allowedOrigins,
   csrf: allowedOrigins,
   editor: lexicalEditor({
@@ -111,37 +158,30 @@ export default buildConfig({
   }),
   secret: resolvePayloadSecret(),
   typescript: {
+    // Không tự sinh payload-types.ts: mã dự án dùng kiểu riêng trong src/types.
+    autoGenerate: false,
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: mongooseAdapter({
-    url: process.env.DATABASE_URI || '',
+  db: sqliteD1Adapter({
+    binding: cloudflare.env.D1,
+    // ID dạng chuỗi, giống cách mã frontend đang đọc.
+    idType: 'uuid',
+    // Lược đồ chỉ đổi qua migration (`npm run payload migrate:create`).
+    push: false,
+    migrationDir: path.resolve(dirname, 'migrations'),
   }),
-  sharp,
+  logger: process.env.NODE_ENV === 'production' ? createConsoleLogger() : undefined,
   plugins: [
-    s3Storage({
-      enabled: r2Enabled,
-      clientUploads: false,
-      alwaysInsertFields: true,
-      bucket: r2Config.bucket || 'ta-portfolio-assets',
-      config: {
-        endpoint: r2Config.endpoint || 'https://example.r2.cloudflarestorage.com',
-        region: 'auto',
-        forcePathStyle: true,
-        credentials: {
-          accessKeyId: r2Config.accessKeyId || 'placeholder',
-          secretAccessKey: r2Config.secretAccessKey || 'placeholder',
-        },
-      },
+    r2Storage({
+      bucket: cloudflare.env.R2,
       collections: {
         media: {
           prefix: 'media',
-          disableLocalStorage: true,
           disablePayloadAccessControl: true,
           generateFileURL: makeR2FileURL('media'),
         },
         documents: {
           prefix: 'documents',
-          disableLocalStorage: true,
           disablePayloadAccessControl: true,
           generateFileURL: makeR2FileURL('documents'),
         },

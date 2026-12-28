@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { APIError, type Field, type PayloadRequest } from 'payload';
-import sharp from 'sharp';
 import { isR2Configured } from '../../lib/r2';
 
 export const previewImageFields = (): Field[] => [
@@ -38,6 +37,26 @@ export const previewImageFields = (): Field[] => [
     },
   },
 ];
+
+// Đọc kích thước từ marker SOF của JPEG; trả về null nếu không phải JPEG hợp lệ.
+function readJpegSize(buffer: Buffer): { width: number; height: number } | null {
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 9 <= buffer.length && buffer[offset] === 0xff) {
+    const marker = buffer[offset + 1];
+    if (marker === 0xff) {
+      offset += 1;
+      continue;
+    }
+    const isStartOfFrame =
+      marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+    if (isStartOfFrame) {
+      return { height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
+    }
+    offset += 2 + buffer.readUInt16BE(offset + 2);
+  }
+  return null;
+}
 
 function captureUrl(value: unknown): URL {
   try {
@@ -107,8 +126,8 @@ export async function updatePreviewImage({
     );
     if (!response.ok) throw new Error(`Browser Run HTTP ${response.status}`);
     const buffer = Buffer.from(await response.arrayBuffer());
-    const image = await sharp(buffer).metadata();
-    if (image.format !== 'jpeg' || image.width !== 1200 || image.height !== 630) {
+    const size = readJpegSize(buffer);
+    if (size?.width !== 1200 || size.height !== 630) {
       throw new Error('Unexpected screenshot format or dimensions');
     }
 

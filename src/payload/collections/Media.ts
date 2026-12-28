@@ -28,12 +28,9 @@ export const Media: CollectionConfig = {
   },
   upload: {
     disableLocalStorage: true,
-    imageSizes: [480, 960, 1440].map((width) => ({
-      name: 'web-' + width,
-      width,
-      withoutEnlargement: true,
-      formatOptions: { format: 'webp', options: { quality: 78 } },
-    })),
+    // Workers không chạy được sharp nên không cắt hay tạo biến thể lúc tải lên.
+    crop: false,
+    focalPoint: false,
     mimeTypes: [
       'image/jpeg',
       'image/png',

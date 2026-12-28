@@ -43,7 +43,7 @@ export async function PATCH(request: Request) {
       overrideAccess: false,
       user: auth.user,
       data: {
-        bentoLayout: normalized,
+        bentoLayout: normalized as unknown as Record<string, unknown>,
       },
     });
 
@@ -74,7 +74,7 @@ export async function DELETE(request: Request) {
       overrideAccess: false,
       user: auth.user,
       data: {
-        bentoLayout: DEFAULT_BENTO_LAYOUT,
+        bentoLayout: DEFAULT_BENTO_LAYOUT as unknown as Record<string, unknown>,
       },
     });
 

@@ -30,6 +30,11 @@ Thumbs.db
 coverage/
 .vercel/
 
+# Cloudflare / OpenNext
+.open-next/
+.wrangler/
+.dev.vars*
+
 # Uploaded CMS local assets (giu lai .gitkeep)
 public/media/*
 !public/media/.gitkeep

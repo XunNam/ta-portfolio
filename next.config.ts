@@ -32,6 +32,8 @@ function buildR2RemotePatterns(): RemotePattern[] {
 }
 
 const nextConfig: NextConfig = {
+  // Các gói có bản build riêng cho workerd.
+  serverExternalPackages: ['jose', 'pg-cloudflare'],
   images: {
     // Serve portfolio images directly while the bundled optimizer is affected by GHSA-2464-fhr4-w9xw.
     unoptimized: true,
@@ -65,4 +67,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPayload(nextConfig);
+export default withPayload(nextConfig, { devBundleServerPackages: false });
