@@ -92,7 +92,7 @@ async function runSeed() {
           'Tailwind CSS',
           'Framer Motion',
           'Payload CMS',
-          'MongoDB Atlas',
+          'Cloudflare D1',
           'Cloudflare R2',
         ]),
         aiToolchain: stringsToOrderedTags([

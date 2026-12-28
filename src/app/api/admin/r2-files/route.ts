@@ -1,10 +1,4 @@
-import {
-  CopyObjectCommand,
-  DeleteObjectCommand,
-  HeadObjectCommand,
-  ListObjectsV2Command,
-} from '@aws-sdk/client-s3';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import type { Payload, TypedUser } from 'payload';
 
@@ -13,7 +7,8 @@ import {
   requireAuthenticatedAdmin,
   validateR2ObjectKey,
 } from '@/lib/admin-auth';
-import { buildR2PublicUrl, getR2Client, getR2Config, isR2Configured } from '@/lib/r2';
+import { getCloudflare } from '@/lib/cloudflare';
+import { buildR2PublicUrl } from '@/lib/r2';
 import type { R2ObjectItem } from '@/types/portfolio';
 
 export const dynamic = 'force-dynamic';
@@ -43,12 +38,34 @@ function toObjectKey(prefix: unknown, filename: unknown): string {
   return cleanPrefix ? `${cleanPrefix}/${cleanFilename}` : cleanFilename;
 }
 
-function encodeCopySource(bucket: string, key: string): string {
-  const encodedKey = key
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/');
-  return `${bucket}/${encodedKey}`;
+type StoredObject = { key: string; size: number; uploaded: Date };
+
+type StoredObjectBody = StoredObject & {
+  body: ReadableStream;
+  httpMetadata?: Record<string, unknown>;
+  customMetadata?: Record<string, string>;
+};
+
+// Phần binding R2 mà trang này dùng.
+type FileBucket = {
+  list(options: { cursor?: string }): Promise<{
+    objects: StoredObject[];
+    truncated: boolean;
+    cursor?: string;
+  }>;
+  head(key: string): Promise<StoredObject | null>;
+  get(key: string): Promise<StoredObjectBody | null>;
+  put(
+    key: string,
+    value: ReadableStream,
+    options: Pick<StoredObjectBody, 'httpMetadata' | 'customMetadata'>,
+  ): Promise<unknown>;
+  delete(key: string): Promise<void>;
+};
+
+async function getBucket(): Promise<FileBucket> {
+  const { env } = await getCloudflare();
+  return env.R2 as unknown as FileBucket;
 }
 
 function validateNewFilename(name: string): string | null {
@@ -69,6 +86,11 @@ function validateNewFilename(name: string): string | null {
 }
 
 function safeRevalidatePublicRoutes() {
+  try {
+    revalidateTag('portfolio-public', { expire: 0 });
+  } catch {
+    // Bỏ qua nếu gọi ngoài ngữ cảnh Next.js
+  }
   for (const path of ['/', '/cv']) {
     try {
       revalidatePath(path);
@@ -115,49 +137,30 @@ export async function GET(request: Request) {
   const auth = await requireAuthenticatedAdmin(request);
   if (!auth.ok) return auth.response;
 
-  if (!isR2Configured()) {
-    return NextResponse.json(
-      {
-        error:
-          'Chưa cấu hình đầy đủ biến môi trường Cloudflare R2 (R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).',
-      },
-      { status: 503, headers: NO_STORE_HEADERS },
-    );
-  }
-
   try {
     const { payload, user } = auth;
-    const { bucket } = getR2Config();
-    const s3 = getR2Client();
+    const bucket = await getBucket();
 
-    // 1. Liệt kê toàn bộ objects trên Cloudflare R2 (hỗ trợ phân trang ContinuationToken)
+    // 1. Liệt kê toàn bộ objects trên Cloudflare R2 (phân trang bằng cursor)
     const rawObjects: Array<{ key: string; size: number; lastModified: string }> = [];
-    let continuationToken: string | undefined;
+    let cursor: string | undefined;
 
     do {
-      const result = await s3.send(
-        new ListObjectsV2Command({
-          Bucket: bucket,
-          ContinuationToken: continuationToken,
-          MaxKeys: 1000,
-        }),
-      );
+      const result = await bucket.list({ cursor });
 
-      for (const obj of result.Contents ?? []) {
-        if (!obj.Key || obj.Key.endsWith('/')) continue;
+      for (const obj of result.objects) {
+        if (obj.key.endsWith('/')) continue;
         rawObjects.push({
-          key: obj.Key,
-          size: typeof obj.Size === 'number' ? obj.Size : 0,
-          lastModified: obj.LastModified
-            ? obj.LastModified.toISOString()
-            : new Date(0).toISOString(),
+          key: obj.key,
+          size: obj.size,
+          lastModified: obj.uploaded.toISOString(),
         });
       }
 
-      continuationToken = result.IsTruncated ? result.NextContinuationToken : undefined;
-    } while (continuationToken);
+      cursor = result.truncated ? result.cursor : undefined;
+    } while (cursor);
 
-    // 2. Truy vấn metadata tiếng Việt & nguồn CMS từ MongoDB Atlas
+    // 2. Truy vấn metadata tiếng Việt & nguồn CMS từ D1
     const [metaResult, mediaResult, docsResult] = await Promise.all([
       payload.find({
         collection: 'r2-file-meta',
@@ -205,7 +208,7 @@ export async function GET(request: Request) {
       if (key) cmsSourceByKey.set(key, 'documents');
     }
 
-    // 3. Ghép dữ liệu R2 + MongoDB
+    // 3. Ghép dữ liệu R2 + D1
     let items: R2ObjectItem[] = rawObjects.map((obj) => ({
       key: obj.key,
       filename: extractFilename(obj.key),
@@ -281,13 +284,6 @@ export async function PATCH(request: Request) {
   const auth = await requireAuthenticatedAdmin(request, { requireSameOrigin: true });
   if (!auth.ok) return auth.response;
 
-  if (!isR2Configured()) {
-    return NextResponse.json(
-      { error: 'Chưa cấu hình đầy đủ biến môi trường Cloudflare R2.' },
-      { status: 503, headers: NO_STORE_HEADERS },
-    );
-  }
-
   let body: {
     oldKey?: unknown;
     newFilename?: unknown;
@@ -347,10 +343,10 @@ export async function PATCH(request: Request) {
     : undefined;
 
   const { payload, user } = auth;
-  const { bucket } = getR2Config();
-  const s3 = getR2Client();
 
   try {
+    const bucket = await getBucket();
+
     // Tìm bản ghi meta & collection hiện có
     const existingMetaRes = await payload.find({
       collection: 'r2-file-meta',
@@ -388,7 +384,13 @@ export async function PATCH(request: Request) {
         }
       }
 
-      const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: oldKey }));
+      const head = await bucket.head(oldKey);
+      if (!head) {
+        return NextResponse.json(
+          { error: `Không tìm thấy tệp "${oldKey}" trên R2.` },
+          { status: 404, headers: NO_STORE_HEADERS },
+        );
+      }
       const cmsMatches = await findMatchingCmsDocs(payload, user, oldKey);
 
       return NextResponse.json(
@@ -396,10 +398,8 @@ export async function PATCH(request: Request) {
           item: {
             key: oldKey,
             filename: extractFilename(oldKey),
-            size: typeof head.ContentLength === 'number' ? head.ContentLength : 0,
-            lastModified: head.LastModified
-              ? head.LastModified.toISOString()
-              : new Date().toISOString(),
+            size: head.size,
+            lastModified: head.uploaded.toISOString(),
             publicUrl: buildR2PublicUrl(oldKey),
             description:
               nextDescription ??
@@ -413,33 +413,17 @@ export async function PATCH(request: Request) {
       );
     }
 
-    // Trường hợp B: Đổi tên tệp — Luồng 4 bước an toàn
+    // Trường hợp B: Đổi tên tệp. Binding R2 không có lệnh đổi tên nên đọc, ghi rồi xóa.
     // Bước 1: Kiểm tra tên mới chưa tồn tại trên R2
-    let targetExists = false;
-    try {
-      await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: newKey }));
-      targetExists = true;
-    } catch (headErr: unknown) {
-      const statusCode =
-        (headErr as { $metadata?: { httpStatusCode?: number }; name?: string })
-          ?.$metadata?.httpStatusCode;
-      const errName = (headErr as { name?: string })?.name;
-      if (statusCode !== 404 && errName !== 'NotFound' && errName !== 'NoSuchKey') {
-        throw headErr;
-      }
-    }
-
-    if (targetExists) {
+    if (await bucket.head(newKey)) {
       return NextResponse.json(
         { error: `Tên tệp "${targetFilename}" đã tồn tại trên bucket R2.` },
         { status: 409, headers: NO_STORE_HEADERS },
       );
     }
 
-    // Đọc thông tin tệp gốc & kiểm tra sự tồn tại trước khi copy
-    try {
-      await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: oldKey }));
-    } catch {
+    const source = await bucket.get(oldKey);
+    if (!source) {
       return NextResponse.json(
         { error: `Không tìm thấy tệp gốc "${oldKey}" trên R2.` },
         { status: 404, headers: NO_STORE_HEADERS },
@@ -448,16 +432,13 @@ export async function PATCH(request: Request) {
 
     const cmsMatches = await findMatchingCmsDocs(payload, user, oldKey);
 
-    // Bước 2: CopyObject trên R2 sang key mới
-    await s3.send(
-      new CopyObjectCommand({
-        Bucket: bucket,
-        Key: newKey,
-        CopySource: encodeCopySource(bucket, oldKey),
-      }),
-    );
+    // Bước 2: Ghi sang key mới, giữ nguyên metadata
+    await bucket.put(newKey, source.body, {
+      httpMetadata: source.httpMetadata,
+      customMetadata: source.customMetadata,
+    });
 
-    // Bước 3: Cập nhật trực tiếp trên MongoDB Atlas giữ nguyên _id (có Rollback nếu lỗi)
+    // Bước 3: Cập nhật bản ghi trong D1, giữ nguyên ID (có rollback nếu lỗi)
     const finalDescription =
       nextDescription ??
       (typeof existingMetaDoc?.description === 'string'
@@ -498,37 +479,34 @@ export async function PATCH(request: Request) {
         });
       }
     } catch (dbError) {
-      console.error('[R2 Admin API] Lỗi cập nhật MongoDB, đang rollback newKey:', dbError);
+      console.error('[R2 Admin API] Lỗi cập nhật D1, đang rollback newKey:', dbError);
       try {
-        await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: newKey }));
+        await bucket.delete(newKey);
       } catch (rollbackErr) {
         console.error('[R2 Admin API] Rollback DeleteObject(newKey) thất bại:', rollbackErr);
       }
       return NextResponse.json(
         {
           error:
-            'Cập nhật MongoDB Atlas thất bại, hệ thống đã hoàn tác tệp mới để bảo toàn dữ liệu.',
+            'Cập nhật cơ sở dữ liệu thất bại, hệ thống đã hoàn tác tệp mới để bảo toàn dữ liệu.',
         },
         { status: 500, headers: NO_STORE_HEADERS },
       );
     }
 
-    // Bước 4: Xóa oldKey trên R2 sau khi DB đã cập nhật thành công 100%
-    await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: oldKey }));
+    // Bước 4: Xóa oldKey trên R2 sau khi DB đã cập nhật thành công
+    await bucket.delete(oldKey);
     safeRevalidatePublicRoutes();
 
-    const updatedHead = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: newKey }));
+    const updatedHead = await bucket.head(newKey);
 
     return NextResponse.json(
       {
         item: {
           key: newKey,
           filename: targetFilename,
-          size:
-            typeof updatedHead.ContentLength === 'number' ? updatedHead.ContentLength : 0,
-          lastModified: updatedHead.LastModified
-            ? updatedHead.LastModified.toISOString()
-            : new Date().toISOString(),
+          size: updatedHead?.size ?? source.size,
+          lastModified: (updatedHead?.uploaded ?? new Date()).toISOString(),
           publicUrl: buildR2PublicUrl(newKey),
           description: finalDescription,
           cmsSource: cmsMatches[0]?.collection ?? 'r2-only',
@@ -548,13 +526,6 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const auth = await requireAuthenticatedAdmin(request, { requireSameOrigin: true });
   if (!auth.ok) return auth.response;
-
-  if (!isR2Configured()) {
-    return NextResponse.json(
-      { error: 'Chưa cấu hình đầy đủ biến môi trường Cloudflare R2.' },
-      { status: 503, headers: NO_STORE_HEADERS },
-    );
-  }
 
   let body: { key?: unknown };
   try {
@@ -584,27 +555,34 @@ export async function DELETE(request: Request) {
 
   try {
     const { payload, user } = auth;
-    const { bucket } = getR2Config();
-    const s3 = getR2Client();
+    const bucket = await getBucket();
+    const cmsMatches = await findMatchingCmsDocs(payload, user, key);
 
-    // 1. Xóa object trực tiếp trên Cloudflare R2 Bucket
-    await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    // 1. Xóa bản ghi media/documents trước: D1 từ chối nếu ảnh còn nằm trong thư viện dự án,
+    //    khi đó tệp trên R2 phải được giữ lại.
+    try {
+      for (const match of cmsMatches) {
+        await payload.db.deleteOne({
+          collection: match.collection,
+          where: { id: { equals: match.id } },
+        });
+      }
+    } catch (dbError) {
+      console.error('[R2 Admin API] Không xóa được bản ghi liên kết với tệp:', dbError);
+      return NextResponse.json(
+        { error: 'Tệp đang được dùng trong nội dung. Hãy gỡ tệp khỏi nội dung rồi xóa lại.' },
+        { status: 409, headers: NO_STORE_HEADERS },
+      );
+    }
 
-    // 2. Xóa bản ghi mô tả r2-file-meta & dọn bản ghi media/documents liên kết để tránh bản ghi mồ côi
+    // 2. Xóa object trên R2 và bản ghi mô tả
+    await bucket.delete(key);
     await payload.delete({
       collection: 'r2-file-meta',
       where: { r2Key: { equals: key } },
       overrideAccess: false,
       user,
     });
-
-    const cmsMatches = await findMatchingCmsDocs(payload, user, key);
-    for (const match of cmsMatches) {
-      await payload.db.deleteOne({
-        collection: match.collection,
-        where: { id: { equals: match.id } },
-      });
-    }
 
     safeRevalidatePublicRoutes();
 

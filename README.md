@@ -3,24 +3,26 @@
 Website Portfolio cá nhân của **Bùi Thế Anh** (`T.Anh // Dev`) — định vị **AI-Augmented Software Engineer / Frontend Developer** theo phong cách **Swiss Editorial & Tech × Tactile Bento & OS Craft**, sử dụng tông màu **Old Paper (Giấy cổ ấm)** cho chế độ Sáng và **Warm Charcoal (Than ấm)** cho chế độ Tối.
 
 ## Tech Stack
-- **Frontend & Deploy:** Next.js 15 (App Router, TypeScript strict), Tailwind CSS v4, Framer Motion, Lucide React — triển khai trên **Vercel**
-- **CMS & Database:** Payload CMS 3.0 (`/admin` & `/admin/r2-files`) tích hợp trực tiếp trong Next.js + **MongoDB Atlas**
-- **Object Storage:** **Cloudflare R2 Bucket** (`@payloadcms/storage-s3` + `@aws-sdk/client-s3`) lưu trữ ảnh & tệp PDF CV
+- **Frontend & Deploy:** Next.js 16 (App Router, TypeScript strict), Tailwind CSS v4, Framer Motion, Lucide React — chạy trên **Cloudflare Workers** qua OpenNext
+- **CMS & Database:** Payload CMS 3 (`/admin` & `/admin/r2-files`) tích hợp trực tiếp trong Next.js + **Cloudflare D1**
+- **Object Storage:** **Cloudflare R2** qua binding (`@payloadcms/storage-r2`), ảnh thu nhỏ bằng Cloudflare Images
 - **Phông chữ Tiếng Việt:** `Plus Jakarta Sans`, `Inter`, `JetBrains Mono` (`subsets: ['latin', 'vietnamese']`)
 
 ## Cấu trúc Thư mục Dự án
 
 ```text
 ta-portfolio/
-├── .env.example           # Mẫu biến môi trường cho Local & Vercel
+├── .env.example           # Mẫu biến môi trường cục bộ
+├── wrangler.jsonc         # Cấu hình Worker, D1, R2 và biến trên Cloudflare
 ├── docs/                  # Tài liệu SRS & Product Backlog chuẩn
 ├── planing/phase/         # Kế hoạch phát triển tăng trưởng theo từng Phase
 ├── public/                # Tài nguyên tĩnh
+├── scripts/               # Chạy migration, seed và deploy lên Cloudflare
 └── src/
     ├── app/               # App Router pages, layout, globals.css, (payload)/admin
     ├── components/        # UI primitives, layout, home, projects, cv, admin R2 manager
-    ├── lib/               # Local API wrapper & Cloudflare R2 client
-    └── payload/           # Globals, Collections, Storage S3 & Hooks
+    ├── lib/               # Local API wrapper, binding Cloudflare & URL R2
+    └── payload/           # Globals, Collections, migrations & Hooks
 ```
 
 ## Lộ trình Phát triển Tăng trưởng
@@ -34,18 +36,18 @@ Chi tiết từng giai đoạn được lưu tại [`planing/phase/`](./planing/
 7. **Phase 06:** Framer Motion (`reducedMotion`), 404/Error Boundaries, SEO Metadata, Deploy Vercel & Kiểm định A11y
 8. **Phase 07:** Mở rộng sau MVP (Form liên hệ, lọc dự án, Spotify API custom UI, Presigned Upload > 4.5MB)
 
-## Chạy Dự án Local & Deploy Vercel
+## Chạy ở local
 
-### 1. Chạy ở Local
 ```powershell
-Copy-Item .env.example .env.local
-# Điền thông tin MongoDB Atlas URI và Cloudflare R2 vào .env.local
+Copy-Item .env.example .env.local   # điền PAYLOAD_SECRET
 npm install
+npm run payload migrate             # tạo bảng trong D1 cục bộ (.wrangler/)
 npm run dev
 ```
-Mở `http://localhost:3000` (Portfolio) hoặc `http://localhost:3000/admin` (Payload CMS).
 
-Nếu cơ sở dữ liệu chưa có tài khoản quản trị, dùng PowerShell 7 để khởi tạo qua kết nối MongoDB đã cấu hình.
+Mở `http://localhost:3000` (Portfolio) hoặc `http://localhost:3000/admin` (CMS). D1 và R2 cục bộ do wrangler giả lập, không đụng tới dữ liệu thật.
+
+Tạo tài khoản quản trị đầu tiên (PowerShell 7):
 
 ```powershell
 $env:FIRST_ADMIN_EMAIL = Read-Host "Email quản trị"
@@ -57,16 +59,20 @@ try {
 }
 ```
 
-Sau khi tạo tài khoản, vào `/admin` để đăng nhập. Tài khoản quản trị đang hoạt động có thể tạo thêm tài khoản trong collection `users`.
+`npm run preview` chạy bản build trên workerd cục bộ. Biến cho bản này đặt trong `.dev.vars` để ghi đè `vars` của wrangler.
 
-### 2. Deploy lên Vercel
-1. Import repository `XunNam/ta-portfolio` trên Vercel.
-2. Sao chép toàn bộ các biến từ `.env.example` vào **Project Settings → Environment Variables** (cập nhật `NEXT_PUBLIC_SITE_URL` sang domain Vercel).
-3. Giới hạn IP Access List của Atlas theo địa chỉ thoát của máy chủ hoặc dùng kết nối riêng khi hạ tầng hỗ trợ. Cấp cho tài khoản chạy ứng dụng quyền đọc và ghi trên cơ sở dữ liệu của Portfolio.
-4. Dùng token R2 `Object Read & Write` giới hạn ở bucket Portfolio. Bật Public URL cho bucket chứa tệp công khai và giới hạn CORS theo các nguồn cần tải ảnh hoặc PDF.
+## Deploy lên Cloudflare
 
-Các yêu cầu ghi dữ liệu từ trình duyệt dùng nguồn đã cấu hình. Đặt `NEXT_PUBLIC_SITE_URL` theo đúng nguồn mở trang quản trị, bao gồm cổng nếu chạy khác cổng mặc định. Ứng dụng cũng nhận hai tên miền chuẩn do Vercel cung cấp qua `VERCEL_URL` và `VERCEL_PROJECT_PRODUCTION_URL`.
+Cấu hình hiện tại trong `wrangler.jsonc` là bản thử (`ta-portfolio-staging`).
 
-Ảnh được phục vụ trực tiếp từ nguồn lưu trữ. Bộ tối ưu ảnh trên máy chủ Next.js đang tắt để tránh đường xử lý bị ảnh hưởng bởi [GHSA-2464-fhr4-w9xw](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw).
+1. `npx wrangler login`
+2. Tạo tài nguyên: `npx wrangler d1 create ta-portfolio-staging --location apac`, `npx wrangler r2 bucket create ta-portfolio-staging` và `npx wrangler r2 bucket create ta-portfolio-cache-staging`.
+3. Điền `database_id` (cả hai chỗ) và `vars` trong `wrangler.jsonc`.
+4. `npm run deploy:database` để áp migration vào D1.
+5. `npm run deploy`
+6. Đặt secret: `npx wrangler secret put PAYLOAD_SECRET` và `npx wrangler secret put CLOUDFLARE_BROWSER_RUN_TOKEN`.
+7. Tạo tài khoản quản trị trên D1 thật: đặt `FIRST_ADMIN_*` như trên rồi chạy `node scripts/cloudflare.mjs bootstrap`. Lệnh cần `PAYLOAD_SECRET` trong `.env.local`.
 
-> **Ghi chú tương thích ngược MongoDB Atlas:** Hệ thống luôn kết nối cố định tới database `ta-portfolio` qua `DATABASE_URI`, không ghi đè hay drop dữ liệu khi khởi động để đảm bảo xóa/clone lại repo hoặc redeploy Vercel vẫn khôi phục tức thì toàn bộ nội dung CMS và tệp R2.
+Ngoài mã, cần bật Image Transformations cho zone, tạo ứng dụng Cloudflare Access cho `/admin` và `/api/users/login`, và bật Cloudflare Web Analytics trong dashboard.
+
+Ảnh được phục vụ trực tiếp từ R2. Bộ tối ưu ảnh của Next.js đang tắt để tránh đường xử lý bị ảnh hưởng bởi [GHSA-2464-fhr4-w9xw](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw).

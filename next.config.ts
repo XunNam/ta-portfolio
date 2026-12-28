@@ -48,6 +48,10 @@ const nextConfig: NextConfig = {
         key: 'Permissions-Policy',
         value: 'camera=(), microphone=(), geolocation=()',
       },
+      // Bản thử không để máy tìm kiếm lập chỉ mục (đặt SITE_NOINDEX=true lúc build).
+      ...(process.env.SITE_NOINDEX === 'true'
+        ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
+        : []),
       ...(process.env.NODE_ENV === 'production'
         ? [
             {

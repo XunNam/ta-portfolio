@@ -17,6 +17,7 @@ import type {
 import { hasRichTextContent, isLexicalState } from '@/payload/utils/richText';
 import { normalizeOrderedTagLabels } from '@/payload/utils/tags';
 import { normalizeBentoLayout } from '@/lib/bento-layout';
+import { buildImageVariants } from '@/lib/r2';
 import { sanitizeHttpUrl } from '@/lib/url';
 import { isAdminUser } from '@/payload/access/isAdmin';
 
@@ -24,7 +25,7 @@ async function getSafePayload(): Promise<Payload | null> {
   try {
     return await getPayload({ config });
   } catch (error) {
-    console.error('[CMS] Không thể kết nối Payload / MongoDB Atlas:', error);
+    console.error('[CMS] Không thể kết nối Payload / D1:', error);
     return null;
   }
 }
@@ -68,25 +69,18 @@ function normalizeImageMedia(value: unknown): ImageMedia | null {
   const url = sanitizeHttpUrl(asString(doc.url));
   if (!url) return null;
 
-  const sizes = doc.sizes && typeof doc.sizes === 'object' ? Object.values(doc.sizes) : [];
-  const variants = sizes.flatMap((value: unknown) => {
-    if (!value || typeof value !== 'object') return [];
-    const size = value as Record<string, unknown>;
-    const variantUrl = sanitizeHttpUrl(asOptionalString(size.url));
-    return variantUrl && typeof size.width === 'number' && size.width > 0
-      ? [{ url: variantUrl, width: size.width }]
-      : [];
-  });
+  const width = typeof doc.width === 'number' ? doc.width : 1200;
+  const mimeType = asOptionalString(doc.mimeType);
 
   return {
-    variants,
+    variants: buildImageVariants(url, width, mimeType),
     id: asString(doc.id || doc._id),
     url,
     alt: asString(doc.alt, asString(doc.filename, 'Hình ảnh dự án')),
-    width: typeof doc.width === 'number' ? doc.width : 1200,
+    width,
     height: typeof doc.height === 'number' ? doc.height : 800,
     filename: asString(doc.filename),
-    mimeType: asOptionalString(doc.mimeType),
+    mimeType,
   };
 }
 
@@ -341,35 +335,43 @@ async function loadPublishedProjects(): Promise<Project[]> {
   });
 }
 
-export const getProjectBySlug = cache(async (slug: string): Promise<Project | null> => {
+async function loadProjectBySlug(slug: string): Promise<Project | null> {
   const payload = await getSafePayload();
-  if (!payload) return null;
+  if (!payload) throw new Error('CMS unavailable');
+
+  const result = await payload.find({
+    collection: 'projects',
+    overrideAccess: false,
+    where: {
+      and: [
+        {
+          slug: {
+            equals: slug,
+          },
+        },
+        {
+          status: {
+            equals: 'published',
+          },
+        },
+      ],
+    },
+    depth: 2,
+    limit: 1,
+  });
+
+  const first = result.docs[0];
+  return first ? normalizeProject(first as unknown as Record<string, unknown>) : null;
+}
+
+export const getProjectBySlug = cache(async (slug: string): Promise<Project | null> => {
+  const read = unstable_cache(() => loadProjectBySlug(slug), ['getProjectBySlug', slug], {
+    tags: ['portfolio-public'],
+    revalidate: 60,
+  });
 
   try {
-    const result = await payload.find({
-      collection: 'projects',
-      overrideAccess: false,
-      where: {
-        and: [
-          {
-            slug: {
-              equals: slug,
-            },
-          },
-          {
-            status: {
-              equals: 'published',
-            },
-          },
-        ],
-      },
-      depth: 2,
-      limit: 1,
-    });
-
-    const first = result.docs[0];
-    if (!first) return null;
-    return normalizeProject(first as unknown as Record<string, unknown>);
+    return await read();
   } catch (error) {
     console.error(`[CMS] Lỗi đọc dự án slug="${slug}":`, error);
     return null;

@@ -8,6 +8,19 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   "placement": { "mode": "smart" },
+  // Đóng cứng lúc build và dùng khi chạy. Secret (PAYLOAD_SECRET, CLOUDFLARE_BROWSER_RUN_TOKEN)
+  // đặt bằng `wrangler secret put`, không ghi ở đây.
+  "vars": {
+    // Địa chỉ của Worker (https://ta-portfolio-staging.<subdomain>.workers.dev).
+    "NEXT_PUBLIC_SITE_URL": "",
+    "EXTRA_ALLOWED_ORIGINS": "",
+    // Địa chỉ công khai của bucket, không có "/" ở cuối.
+    "R2_PUBLIC_URL": "",
+    // Bật khi R2_PUBLIC_URL là tên miền trên zone đã bật Image Transformations.
+    "IMAGE_TRANSFORMATIONS": "false",
+    "CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID": "",
+    "SITE_NOINDEX": "true"
+  },
   "d1_databases": [
     { "binding": "D1", "database_name": "ta-portfolio-staging", "database_id": "00000000-0000-0000-0000-000000000000" },
     { "binding": "NEXT_TAG_CACHE_D1", "database_name": "ta-portfolio-staging", "database_id": "00000000-0000-0000-0000-000000000000" }

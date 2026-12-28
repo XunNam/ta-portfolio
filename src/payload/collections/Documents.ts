@@ -5,7 +5,7 @@ import {
   createRevalidateDeleteHook,
 } from '../hooks/revalidate';
 
-const MAX_PDF_SIZE_BYTES = 4 * 1024 * 1024; // 4MB tối ưu cho Vercel Serverless
+const MAX_PDF_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
 
 export const Documents: CollectionConfig = {
   slug: 'documents',
@@ -36,7 +36,7 @@ export const Documents: CollectionConfig = {
           }
           if (typeof file.size === 'number' && file.size > MAX_PDF_SIZE_BYTES) {
             throw new Error(
-              'Dung lượng tệp PDF vượt quá giới hạn 4MB trên Vercel Serverless.',
+              'Dung lượng tệp PDF vượt quá giới hạn 4MB.',
             );
           }
         }

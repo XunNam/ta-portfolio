@@ -46,7 +46,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = `${brandName} — ${roleTitle}`;
 
   return {
-    robots: process.env.VERCEL_ENV === 'preview' ? { index: false, follow: false } : undefined,
     metadataBase: new URL(siteUrl),
     title,
     description,

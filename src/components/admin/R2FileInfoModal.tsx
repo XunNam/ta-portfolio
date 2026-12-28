@@ -252,7 +252,7 @@ export function R2FileInfoModal({
               className="r2-btn r2-btn--primary"
               disabled={saving}
             >
-              {saving ? 'Đang lưu lên R2 & Atlas...' : 'Lưu thay đổi'}
+              {saving ? 'Đang lưu lên R2...' : 'Lưu thay đổi'}
             </button>
           </div>
         </form>

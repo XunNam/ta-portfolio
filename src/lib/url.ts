@@ -60,15 +60,12 @@ export function sanitizeHttpUrl(
   return undefined;
 }
 
-function tryNormalizeOrigin(raw: string | undefined, defaultHttps = false): string | null {
+function tryNormalizeOrigin(raw: string | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
 
-  const candidate =
-    defaultHttps && !/^https?:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed;
-
   try {
-    const url = new URL(candidate);
+    const url = new URL(trimmed);
     return SAFE_HTTP_PROTOCOLS.has(url.protocol) ? url.origin : null;
   } catch {
     return null;
@@ -84,14 +81,11 @@ export function getAllowedOrigins(): string[] {
   const siteOrigin = tryNormalizeOrigin(process.env.NEXT_PUBLIC_SITE_URL);
   if (siteOrigin) origins.add(siteOrigin);
 
-  const prodVercelOrigin = tryNormalizeOrigin(
-    process.env.VERCEL_PROJECT_PRODUCTION_URL,
-    true,
-  );
-  if (prodVercelOrigin) origins.add(prodVercelOrigin);
-
-  const vercelOrigin = tryNormalizeOrigin(process.env.VERCEL_URL, true);
-  if (vercelOrigin) origins.add(vercelOrigin);
+  // Địa chỉ phụ cũng được đăng nhập admin, ví dụ `*.workers.dev` trước khi gắn tên miền chính.
+  for (const raw of (process.env.EXTRA_ALLOWED_ORIGINS ?? '').split(',')) {
+    const origin = tryNormalizeOrigin(raw);
+    if (origin) origins.add(origin);
+  }
 
   if (process.env.NODE_ENV !== 'production') {
     origins.add('http://localhost:3000');

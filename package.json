@@ -12,10 +12,10 @@
     "seed": "tsx src/scripts/seed.ts",
     "payload": "payload",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "deploy": "node scripts/cloudflare.mjs deploy",
+    "deploy:database": "node scripts/cloudflare.mjs migrate"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
     "@opennextjs/cloudflare": "1.21.2",
     "@payloadcms/db-d1-sqlite": "3.97.0",
     "@payloadcms/next": "3.97.0",

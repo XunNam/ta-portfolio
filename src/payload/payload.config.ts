@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getCloudflareContext, type CloudflareContext } from '@opennextjs/cloudflare';
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite';
 import {
   FixedToolbarFeature,
@@ -10,6 +9,7 @@ import {
 import { r2Storage } from '@payloadcms/storage-r2';
 import { buildConfig, type PayloadLogger } from 'payload';
 
+import { getCloudflare } from '../lib/cloudflare';
 import { buildR2PublicUrl } from '../lib/r2';
 import { getAllowedOrigins } from '../lib/url';
 import { Documents } from './collections/Documents';
@@ -72,24 +72,6 @@ function makeR2FileURL(defaultPrefix: string) {
   };
 }
 
-// Trong Worker, OpenNext cấp binding; ngoài Worker (next dev/build, CLI, script) lấy từ wrangler.
-async function getCloudflare(): Promise<CloudflareContext> {
-  if (typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers') {
-    return getCloudflareContext({ async: true });
-  }
-
-  // Ghép tên gói lúc chạy để bundler không đưa wrangler vào Worker.
-  const { getPlatformProxy } = await import(
-    /* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`
-  );
-  return getPlatformProxy({
-    environment: process.env.CLOUDFLARE_ENV,
-    // next build chạy nhiều tiến trình song song: dùng D1 trong bộ nhớ để không tranh khóa SQLite.
-    persist: process.env.NEXT_PHASE !== 'phase-production-build',
-    remoteBindings: process.env.PAYLOAD_CLOUDFLARE_REMOTE === 'true',
-  });
-}
-
 // Logger mặc định (pino) không chạy được trên Workers.
 function createConsoleLogger(): PayloadLogger {
   const write =
@@ -148,6 +130,8 @@ export default buildConfig({
   auth: {
     passwordHashIterations: 100000,
   },
+  // Trang không dùng GraphQL, và thư viện này chưa được bảo đảm trên Workers.
+  graphQL: { disable: true },
   cors: allowedOrigins,
   csrf: allowedOrigins,
   editor: lexicalEditor({

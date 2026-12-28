@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload';
 import { isAdminAccess } from '../access/isAdmin';
 
-const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB tối ưu cho Vercel Serverless
+const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB, đủ cho ảnh trên portfolio
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -52,7 +52,7 @@ export const Media: CollectionConfig = {
           }
           if (typeof file.size === 'number' && file.size > MAX_IMAGE_SIZE_BYTES) {
             throw new Error(
-              'Dung lượng ảnh vượt quá giới hạn 4MB (khuyến nghị tối ưu cho Vercel Serverless).',
+              'Dung lượng ảnh vượt quá giới hạn 4MB.',
             );
           }
         }

@@ -123,7 +123,7 @@ export function R2FileManagerClient() {
 
       const removedName = deleteTarget.filename;
       setDeleteTarget(null);
-      showToast(`Đã xóa tệp "${removedName}" khỏi Cloudflare R2 và MongoDB.`);
+      showToast(`Đã xóa tệp "${removedName}" khỏi Cloudflare R2 và cơ sở dữ liệu.`);
       await fetchFiles();
     } catch {
       setError('Lỗi kết nối máy chủ khi xóa tệp.');
@@ -138,7 +138,7 @@ export function R2FileManagerClient() {
         <div>
           <h1 className="r2-title">Quản lý Tệp Cloudflare R2</h1>
           <p className="r2-subtitle">
-            Liệt kê, tìm kiếm, xem/đổi tên an toàn và quản lý mô tả tiếng Việt đồng bộ với MongoDB Atlas.
+            Liệt kê, tìm kiếm, xem/đổi tên an toàn và quản lý mô tả tiếng Việt đồng bộ với cơ sở dữ liệu.
           </p>
         </div>
         <div className="r2-header-actions">
@@ -370,7 +370,7 @@ export function R2FileManagerClient() {
           setModalState({ item: null, focusFilename: false });
           showToast(
             renamed
-              ? `Đã đổi tên thành "${updated.filename}" và giữ nguyên mô tả trên MongoDB.`
+              ? `Đã đổi tên thành "${updated.filename}" và giữ nguyên mô tả.`
               : `Đã cập nhật thông tin tệp "${updated.filename}".`,
           );
           void fetchFiles();

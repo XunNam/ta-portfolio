@@ -1,80 +1,42 @@
-import { S3Client } from '@aws-sdk/client-s3';
+const RESIZE_WIDTHS = [480, 960, 1440];
+const RESIZABLE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
-export interface R2Config {
-  accountId: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-  bucket: string;
-  endpoint: string;
-  publicUrl: string;
-}
-
-let cachedR2Client: S3Client | null = null;
-let cachedEndpoint = '';
-let cachedAccessKey = '';
-
-function stripTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, '');
-}
-
-export function getR2Config(): R2Config {
-  return {
-    accountId: (process.env.R2_ACCOUNT_ID ?? '').trim(),
-    accessKeyId: (process.env.R2_ACCESS_KEY_ID ?? '').trim(),
-    secretAccessKey: (process.env.R2_SECRET_ACCESS_KEY ?? '').trim(),
-    bucket: (process.env.R2_BUCKET ?? '').trim(),
-    endpoint: stripTrailingSlash((process.env.R2_ENDPOINT ?? '').trim()),
-    publicUrl: stripTrailingSlash((process.env.R2_PUBLIC_URL ?? '').trim()),
-  };
-}
-
-export function isR2Configured(): boolean {
-  const cfg = getR2Config();
-  return Boolean(cfg.bucket && cfg.endpoint && cfg.accessKeyId && cfg.secretAccessKey);
-}
-
-export function getR2Client(): S3Client {
-  const cfg = getR2Config();
-  if (!cfg.bucket || !cfg.endpoint || !cfg.accessKeyId || !cfg.secretAccessKey) {
-    throw new Error(
-      'Thiếu biến môi trường Cloudflare R2 (R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).',
-    );
-  }
-
-  if (
-    cachedR2Client &&
-    cachedEndpoint === cfg.endpoint &&
-    cachedAccessKey === cfg.accessKeyId
-  ) {
-    return cachedR2Client;
-  }
-
-  cachedEndpoint = cfg.endpoint;
-  cachedAccessKey = cfg.accessKeyId;
-  cachedR2Client = new S3Client({
-    region: 'auto',
-    endpoint: cfg.endpoint,
-    forcePathStyle: true,
-    credentials: {
-      accessKeyId: cfg.accessKeyId,
-      secretAccessKey: cfg.secretAccessKey,
-    },
-  });
-
-  return cachedR2Client;
+function getPublicBaseUrl(): string {
+  return (process.env.R2_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
 }
 
 export function buildR2PublicUrl(key: string): string {
-  const { publicUrl } = getR2Config();
-  const cleanKey = key.replace(/^\/+/, '');
-  const encodedPath = cleanKey
+  const publicUrl = getPublicBaseUrl();
+  const encodedPath = key
+    .replace(/^\/+/, '')
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
 
-  if (!publicUrl) {
-    return `/${encodedPath}`;
-  }
+  return publicUrl ? `${publicUrl}/${encodedPath}` : `/${encodedPath}`;
+}
 
-  return `${publicUrl}/${encodedPath}`;
+/**
+ * Các cỡ ảnh cho `srcset`, do Cloudflare Images thu nhỏ khi được yêu cầu (`/cdn-cgi/image/`).
+ * Chỉ bật khi tên miền của R2_PUBLIC_URL nằm trên zone đã bật Image Transformations.
+ */
+export function buildImageVariants(
+  url: string,
+  width: number,
+  mimeType?: string,
+): { url: string; width: number }[] {
+  if (process.env.IMAGE_TRANSFORMATIONS !== 'true') return [];
+  if (!mimeType || !RESIZABLE_MIME_TYPES.has(mimeType) || width <= 0) return [];
+
+  const publicUrl = getPublicBaseUrl();
+  if (!publicUrl || !url.startsWith(`${publicUrl}/`)) return [];
+
+  const { origin, pathname } = new URL(url);
+  const maxWidth = Math.min(width, RESIZE_WIDTHS[RESIZE_WIDTHS.length - 1]);
+  const widths = [...RESIZE_WIDTHS.filter((value) => value < maxWidth), maxWidth];
+
+  return widths.map((value) => ({
+    url: `${origin}/cdn-cgi/image/width=${value},quality=78,format=auto${pathname}`,
+    width: value,
+  }));
 }

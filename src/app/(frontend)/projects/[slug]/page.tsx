@@ -5,8 +5,6 @@ import { ProjectCaseStudy } from '@/components/projects/ProjectCaseStudy';
 import { getProjectBySlug, getPublishedProjects, getSiteSettings } from '@/lib/cms';
 import { richTextToPlainText } from '@/payload/utils/richText';
 
-export const dynamic = 'force-dynamic';
-
 interface ProjectDetailPageProps {
   params: Promise<{
     slug: string;

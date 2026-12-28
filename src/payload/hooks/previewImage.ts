@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { APIError, type Field, type PayloadRequest } from 'payload';
-import { isR2Configured } from '../../lib/r2';
 
 export const previewImageFields = (): Field[] => [
   {
@@ -101,10 +100,10 @@ export async function updatePreviewImage({
     return data;
   }
 
-  const accountId = process.env.CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID?.trim() || process.env.R2_ACCOUNT_ID?.trim();
+  const accountId = process.env.CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_BROWSER_RUN_TOKEN?.trim();
-  if (!accountId || !token || !isR2Configured()) {
-    throw new APIError('Cần cấu hình Cloudflare Browser Run và R2 để tự chụp ảnh.', 400, null, true);
+  if (!accountId || !token) {
+    throw new APIError('Cần cấu hình Cloudflare Browser Run để tự chụp ảnh.', 400, null, true);
   }
 
   const previousFile = req.file;
