@@ -31,5 +31,33 @@
   ],
   "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ta-portfolio-staging" }]
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ta-portfolio-staging" }],
+  // Bản chính thức (CLOUDFLARE_ENV=production). `vars` và binding không kế thừa từ bản thử.
+  "env": {
+    "production": {
+      "name": "ta-portfolio",
+      "workers_dev": true,
+      "vars": {
+        "NEXT_PUBLIC_SITE_URL": "https://buitheanh.dev",
+        // Cho phép đăng nhập admin trên workers.dev khi kiểm tra trước lúc trỏ tên miền.
+        "EXTRA_ALLOWED_ORIGINS": "https://ta-portfolio.buitheanh.workers.dev",
+        "R2_PUBLIC_URL": "https://ta-portfolio-r2.buitheanh.dev",
+        // Đổi thành "true" sau khi bật Image Transformations cho zone buitheanh.dev.
+        "IMAGE_TRANSFORMATIONS": "false",
+        "CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID": "",
+        "SITE_NOINDEX": "false"
+      },
+      // Thay database_id bằng ID của D1 "ta-portfolio" sau khi tạo.
+      "d1_databases": [
+        { "binding": "D1", "database_name": "ta-portfolio", "database_id": "00000000-0000-0000-0000-000000000000" },
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "ta-portfolio", "database_id": "00000000-0000-0000-0000-000000000000" }
+      ],
+      "r2_buckets": [
+        { "binding": "R2", "bucket_name": "ta-portfolio" },
+        { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "ta-portfolio-cache" }
+      ],
+      "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ta-portfolio" }]
+    }
+  }
 }
