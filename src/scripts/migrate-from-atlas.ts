@@ -13,9 +13,11 @@
  *   MONGODB_URI          chuỗi kết nối Atlas (đặt trong shell hoặc tệp .env.migrate)
  *   SOURCE_R2_PUBLIC_URL địa chỉ công khai của bucket đang dùng
  */
-import { createHash } from 'node:crypto';
+import { createHash, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import dotenv from 'dotenv';
 import { BSON, MongoClient, type Db, type Document } from 'mongodb';
@@ -226,6 +228,54 @@ function globalFieldsOf(payload: Payload, slug: GlobalSlug): FlattenedField[] {
   return payload.globals.config.find((item) => item.slug === slug)!.flattenedFields;
 }
 
+/** Hỏi mật khẩu mà không hiện ký tự ra màn hình. */
+async function askHidden(question: string): Promise<string> {
+  process.stdout.write(question);
+  const muted = new Writable({ write: (_chunk, _encoding, done) => done() });
+  const reader = createInterface({ input: process.stdin, output: muted, terminal: Boolean(process.stdin.isTTY) });
+  try {
+    // Luồng vào đóng giữa chừng thì coi như bỏ qua, không treo tiến trình.
+    return await Promise.race([
+      reader.question(''),
+      new Promise<string>((resolve) => reader.once('close', () => resolve(''))),
+    ]);
+  } finally {
+    reader.close();
+    process.stdout.write('\n');
+  }
+}
+
+/**
+ * Mã băm kiểu cũ (25.000 vòng, khóa 512 byte) vượt giới hạn PBKDF2 của Workers. Muốn giữ nguyên
+ * mật khẩu thì phải băm lại theo kiểu mới, nên cần người dùng nhập mật khẩu hiện tại một lần.
+ */
+async function upgradePasswordHashes(users: Data[]) {
+  for (const user of users) {
+    const { hash, salt, email } = user as { hash?: string; salt?: string; email?: string };
+    if (!hash || !salt || hash.startsWith('pbkdf2-')) continue;
+
+    let upgraded = false;
+    for (let attempt = 0; attempt < 3 && !upgraded; attempt += 1) {
+      const password = await askHidden(`Mật khẩu hiện tại của ${email} (Enter để bỏ qua): `);
+      if (!password) break;
+
+      const expected = Buffer.from(hash, 'hex');
+      const actual = pbkdf2Sync(password, salt, 25000, 512, 'sha256');
+      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+        console.log('Mật khẩu không đúng.');
+        continue;
+      }
+      const newSalt = randomBytes(32).toString('hex');
+      user.salt = newSalt;
+      user.hash = `pbkdf2-sha256-100k-v1:${pbkdf2Sync(password, newSalt, 100000, 32, 'sha256').toString('hex')}`;
+      upgraded = true;
+    }
+    if (!upgraded) {
+      warnings.push(`${email}: chưa băm lại mật khẩu nên KHÔNG đăng nhập được trên Workers.`);
+    }
+  }
+}
+
 async function prepareTarget(payload: Payload) {
   const occupied: string[] = [];
   for (const slug of COLLECTIONS) {
@@ -355,6 +405,7 @@ async function main() {
 
     if (dryRun) return;
 
+    await upgradePasswordHashes(written.get('users')!);
     await prepareTarget(payload);
 
     const differences: string[] = [];
