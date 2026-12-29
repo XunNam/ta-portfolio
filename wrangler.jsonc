@@ -12,18 +12,18 @@
   // đặt bằng `wrangler secret put`, không ghi ở đây.
   "vars": {
     // Địa chỉ của Worker (https://ta-portfolio-staging.<subdomain>.workers.dev).
-    "NEXT_PUBLIC_SITE_URL": "",
+    "NEXT_PUBLIC_SITE_URL": "https://ta-portfolio-staging.buitheanh.workers.dev",
     "EXTRA_ALLOWED_ORIGINS": "",
     // Địa chỉ công khai của bucket, không có "/" ở cuối.
-    "R2_PUBLIC_URL": "",
+    "R2_PUBLIC_URL": "https://ta-portfolio-staging-r2.buitheanh.dev",
     // Bật khi R2_PUBLIC_URL là tên miền trên zone đã bật Image Transformations.
     "IMAGE_TRANSFORMATIONS": "false",
     "CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID": "",
     "SITE_NOINDEX": "true"
   },
   "d1_databases": [
-    { "binding": "D1", "database_name": "ta-portfolio-staging", "database_id": "00000000-0000-0000-0000-000000000000" },
-    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "ta-portfolio-staging", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "D1", "database_name": "ta-portfolio-staging", "database_id": "c35a6f16-472b-42ee-99e1-f5f0dc3bdef2" },
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "ta-portfolio-staging", "database_id": "c35a6f16-472b-42ee-99e1-f5f0dc3bdef2" }
   ],
   "r2_buckets": [
     { "binding": "R2", "bucket_name": "ta-portfolio-staging" },
