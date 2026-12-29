@@ -245,33 +245,46 @@ async function askHidden(question: string): Promise<string> {
   }
 }
 
+const WORKERS_HASH_PREFIX = 'pbkdf2-sha256-100k-v1:';
+
+/** Tham số của hai kiểu mã băm Payload mà Workers không chạy được (quá 100.000 vòng). */
+function oldHashParameters(hash: string) {
+  const prefix = 'pbkdf2-sha256-v1:';
+  return hash.startsWith(prefix)
+    ? { digest: hash.slice(prefix.length), iterations: 600000, keyLength: 32 }
+    : { digest: hash, iterations: 25000, keyLength: 512 };
+}
+
 /**
- * Mã băm kiểu cũ (25.000 vòng, khóa 512 byte) vượt giới hạn PBKDF2 của Workers. Muốn giữ nguyên
- * mật khẩu thì phải băm lại theo kiểu mới, nên cần người dùng nhập mật khẩu hiện tại một lần.
+ * Muốn giữ nguyên mật khẩu thì phải băm lại với 100.000 vòng, nên cần người dùng nhập mật khẩu
+ * hiện tại một lần.
  */
 async function upgradePasswordHashes(users: Data[]) {
   for (const user of users) {
     const { hash, salt, email } = user as { hash?: string; salt?: string; email?: string };
-    if (!hash || !salt || hash.startsWith('pbkdf2-')) continue;
+    if (!hash || !salt || hash.startsWith(WORKERS_HASH_PREFIX)) continue;
 
+    const { digest, iterations, keyLength } = oldHashParameters(hash);
+    const expected = Buffer.from(digest, 'hex');
     let upgraded = false;
     for (let attempt = 0; attempt < 3 && !upgraded; attempt += 1) {
       const password = await askHidden(`Mật khẩu hiện tại của ${email} (Enter để bỏ qua): `);
       if (!password) break;
 
-      const expected = Buffer.from(hash, 'hex');
-      const actual = pbkdf2Sync(password, salt, 25000, 512, 'sha256');
+      const actual = pbkdf2Sync(password, salt, iterations, keyLength, 'sha256');
       if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
         console.log('Mật khẩu không đúng.');
         continue;
       }
       const newSalt = randomBytes(32).toString('hex');
       user.salt = newSalt;
-      user.hash = `pbkdf2-sha256-100k-v1:${pbkdf2Sync(password, newSalt, 100000, 32, 'sha256').toString('hex')}`;
+      user.hash = WORKERS_HASH_PREFIX + pbkdf2Sync(password, newSalt, 100000, 32, 'sha256').toString('hex');
       upgraded = true;
     }
     if (!upgraded) {
       warnings.push(`${email}: chưa băm lại mật khẩu nên KHÔNG đăng nhập được trên Workers.`);
+    } else {
+      console.log(`Đã băm lại mật khẩu của ${email}.`);
     }
   }
 }
