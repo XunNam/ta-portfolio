@@ -36,11 +36,12 @@
   "env": {
     "production": {
       "name": "ta-portfolio",
-      "workers_dev": true,
+      // Tắt workers.dev để không ai đi vòng qua Cloudflare Access của tên miền chính.
+      "workers_dev": false,
+      "preview_urls": false,
       "vars": {
         "NEXT_PUBLIC_SITE_URL": "https://buitheanh.dev",
-        // Cho phép đăng nhập admin trên workers.dev khi kiểm tra trước lúc trỏ tên miền.
-        "EXTRA_ALLOWED_ORIGINS": "https://ta-portfolio.buitheanh.workers.dev",
+        "EXTRA_ALLOWED_ORIGINS": "",
         "R2_PUBLIC_URL": "https://ta-portfolio-r2.buitheanh.dev",
         // Đổi thành "true" sau khi bật Image Transformations cho zone buitheanh.dev.
         "IMAGE_TRANSFORMATIONS": "false",
