@@ -47,10 +47,10 @@
         "CLOUDFLARE_BROWSER_RUN_ACCOUNT_ID": "",
         "SITE_NOINDEX": "false"
       },
-      // Thay database_id bằng ID của D1 "ta-portfolio" sau khi tạo.
+      // D1 "ta-portfolio", vùng APAC.
       "d1_databases": [
-        { "binding": "D1", "database_name": "ta-portfolio", "database_id": "00000000-0000-0000-0000-000000000000" },
-        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "ta-portfolio", "database_id": "00000000-0000-0000-0000-000000000000" }
+        { "binding": "D1", "database_name": "ta-portfolio", "database_id": "ed049923-ee73-4c5a-84c1-416f04edb56f" },
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "ta-portfolio", "database_id": "ed049923-ee73-4c5a-84c1-416f04edb56f" }
       ],
       "r2_buckets": [
         { "binding": "R2", "bucket_name": "ta-portfolio" },
