@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Portfolio cá nhân (Next.js App Router + Payload CMS 3 nhúng trong cùng app, Cloudflare D1 và R2, chạy trên Cloudflare Workers qua OpenNext). Nội dung UI và comment viết bằng tiếng Việt. Xem thêm `AGENTS.md`: phiên bản Next.js ở đây (16.x) có breaking changes, hãy đọc `node_modules/next/dist/docs/` trước khi viết code Next.js.
 
-> **Đang chuyển đổi:** nhánh chuyển sang Workers chưa gộp vào `main`; chỉ gộp sau khi ngắt tự động deploy trên Vercel, vì `main` đang chạy MongoDB trên Vercel.
+> **Hai môi trường:** `main` là bản chính thức (Worker `ta-portfolio`, `CLOUDFLARE_ENV=production`, https://buitheanh.dev); `dev` là bản phát triển (Worker `ta-portfolio-dev`, cấu hình gốc của `wrangler.jsonc`). Binding và `vars` không kế thừa giữa hai môi trường, thêm ở đâu phải thêm cả hai.
 
 ## Lệnh thường dùng
 
@@ -13,9 +13,9 @@ npm run dev                 # next dev (site: :3000, CMS: :3000/admin), D1/R2 gi
 npm run build               # next build --webpack
 npm run preview             # build OpenNext và chạy trên workerd cục bộ
 npm run payload migrate     # áp migration vào D1 cục bộ (thêm `:create` để sinh migration khi đổi schema)
-npm run deploy:database     # áp migration vào D1 thật
-npm run deploy              # build và deploy Worker (đọc `vars` trong wrangler.jsonc)
-node scripts/cloudflare.mjs import   # chép dữ liệu MongoDB Atlas sang D1 thật (`npm run import:atlas` cho D1 cục bộ)
+npm run deploy:database     # áp migration vào D1 của môi trường chọn bằng CLOUDFLARE_ENV
+npm run deploy              # build và deploy Worker (không đặt CLOUDFLARE_ENV = bản dev)
+node scripts/cloudflare.mjs import   # chép dữ liệu MongoDB Atlas sang D1 trên Cloudflare (`npm run import:atlas` cho D1 cục bộ)
 npm run start
 npm run typecheck           # tsc --noEmit — kiểm tra duy nhất của dự án
 npm run seed                # tsx src/scripts/seed.ts — nạp dữ liệu mẫu (idempotent)

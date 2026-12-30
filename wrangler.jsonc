@@ -1,7 +1,8 @@
-// Cấu hình bản THỬ (staging). Tài nguyên thật được thêm ở giai đoạn chuyển đổi.
+// Cấu hình gốc là bản DEV (Worker ta-portfolio-dev, nhánh `dev`). Bản chính thức nằm ở env.production
+// (Worker ta-portfolio, nhánh `main`). D1 và bucket của bản dev giữ tên "-staging" từ lúc chạy thử.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ta-portfolio-staging",
+  "name": "ta-portfolio-dev",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -11,8 +12,8 @@
   // Đóng cứng lúc build và dùng khi chạy. Secret (PAYLOAD_SECRET, CLOUDFLARE_BROWSER_RUN_TOKEN)
   // đặt bằng `wrangler secret put`, không ghi ở đây.
   "vars": {
-    // Địa chỉ của Worker (https://ta-portfolio-staging.<subdomain>.workers.dev).
-    "NEXT_PUBLIC_SITE_URL": "https://ta-portfolio-staging.buitheanh.workers.dev",
+    // Địa chỉ của Worker.
+    "NEXT_PUBLIC_SITE_URL": "https://ta-portfolio-dev.buitheanh.workers.dev",
     "EXTRA_ALLOWED_ORIGINS": "",
     // Địa chỉ công khai của bucket, không có "/" ở cuối.
     "R2_PUBLIC_URL": "https://ta-portfolio-staging-r2.buitheanh.dev",
@@ -31,8 +32,8 @@
   ],
   "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ta-portfolio-staging" }],
-  // Bản chính thức (CLOUDFLARE_ENV=production). `vars` và binding không kế thừa từ bản thử.
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ta-portfolio-dev" }],
+  // Bản chính thức (CLOUDFLARE_ENV=production). `vars` và binding không kế thừa từ bản dev.
   "env": {
     "production": {
       "name": "ta-portfolio",

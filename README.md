@@ -33,7 +33,7 @@ Chi tiết từng giai đoạn được lưu tại [`planing/phase/`](./planing/
 4. **Phase 03:** Trang chủ (`/`) — Hero 2 cột (Avatar & Lời nhắn tự ẩn), Bento Grid (Spotify, Liên hệ + Sao chép Email), Lộ trình công việc (`Đến nay`, tự ẩn khi trống)
 5. **Phase 04:** Lưới Dự án tiêu biểu & Trang Chi tiết Case Study (`/projects/[slug]`)
 6. **Phase 05:** Trang `/cv` trình xem PDF trực tiếp từ R2 & Upload/Thay thế/Xóa PDF trong CMS
-7. **Phase 06:** Framer Motion (`reducedMotion`), 404/Error Boundaries, SEO Metadata, Deploy Vercel & Kiểm định A11y
+7. **Phase 06:** Framer Motion (`reducedMotion`), 404/Error Boundaries, SEO Metadata, Deploy & Kiểm định A11y
 8. **Phase 07:** Mở rộng sau MVP (Form liên hệ, lọc dự án, Spotify API custom UI, Presigned Upload > 4.5MB)
 
 ## Chạy ở local
@@ -63,15 +63,14 @@ try {
 
 ## Deploy lên Cloudflare
 
-Cấu hình hiện tại trong `wrangler.jsonc` là bản thử (`ta-portfolio-staging`).
+| Nhánh | Worker | Cấu hình trong `wrangler.jsonc` | Địa chỉ |
+| --- | --- | --- | --- |
+| `main` | `ta-portfolio` | `env.production` (`CLOUDFLARE_ENV=production`) | https://buitheanh.dev |
+| `dev` | `ta-portfolio-dev` | cấu hình gốc | https://ta-portfolio-dev.buitheanh.workers.dev |
 
-1. `npx wrangler login`
-2. Tạo tài nguyên: `npx wrangler d1 create ta-portfolio-staging --location apac`, `npx wrangler r2 bucket create ta-portfolio-staging` và `npx wrangler r2 bucket create ta-portfolio-cache-staging`.
-3. Điền `database_id` (cả hai chỗ) và `vars` trong `wrangler.jsonc`.
-4. `npm run deploy:database` để áp migration vào D1.
-5. `npm run deploy`
-6. Đặt secret: `npx wrangler secret put PAYLOAD_SECRET` và `npx wrangler secret put CLOUDFLARE_BROWSER_RUN_TOKEN`.
-7. Tạo tài khoản quản trị trên D1 thật: đặt `FIRST_ADMIN_*` như trên rồi chạy `node scripts/cloudflare.mjs bootstrap`. Lệnh cần `PAYLOAD_SECRET` trong `.env.local`.
+Workers Builds của mỗi Worker dùng lệnh build `npm run deploy:database` (áp migration) và lệnh deploy `npm run deploy`, với biến build `PAYLOAD_SECRET`; Worker chính thức có thêm `CLOUDFLARE_ENV=production`. Secret khi chạy đặt riêng cho từng Worker: `PAYLOAD_SECRET`, và `CLOUDFLARE_BROWSER_RUN_TOKEN` nếu dùng ảnh chụp xem trước.
+
+Deploy tay: `npx wrangler login`, đặt `$env:CLOUDFLARE_ENV` (bỏ trống là bản dev), rồi `npm run deploy:database` và `npm run deploy`.
 
 Ngoài mã, cần bật Image Transformations cho zone, tạo ứng dụng Cloudflare Access cho `/admin` và `/api/users/login`, và bật Cloudflare Web Analytics trong dashboard.
 

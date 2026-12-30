@@ -18,6 +18,15 @@ if (!commands) {
   process.exit(1);
 }
 
+// Trên Workers Builds: chỉ nhánh main được đụng tới bản chính thức, và main phải dùng đúng bản đó.
+const branch = process.env.WORKERS_CI_BRANCH;
+if (branch && (branch === 'main') !== (process.env.CLOUDFLARE_ENV === 'production')) {
+  console.error(
+    `Nhánh "${branch}" không khớp CLOUDFLARE_ENV. Nhánh main cần CLOUDFLARE_ENV=production, nhánh khác thì không đặt.`,
+  );
+  process.exit(1);
+}
+
 const env = { ...process.env, NODE_ENV: 'production' };
 const remoteConfig = 'wrangler.remote.jsonc';
 
