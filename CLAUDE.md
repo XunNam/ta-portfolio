@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Portfolio cá nhân (Next.js App Router + Payload CMS 3 nhúng trong cùng app, Cloudflare D1 và R2, chạy trên Cloudflare Workers qua OpenNext). Nội dung UI và comment viết bằng tiếng Việt. Xem thêm `AGENTS.md`: phiên bản Next.js ở đây (16.x) có breaking changes, hãy đọc `node_modules/next/dist/docs/` trước khi viết code Next.js.
 
 > **Hai môi trường:** `main` là bản chính thức (Worker `ta-portfolio`, `CLOUDFLARE_ENV=production`, https://buitheanh.dev); `dev` là bản phát triển (Worker `ta-portfolio-dev`, cấu hình gốc của `wrangler.jsonc`). Binding và `vars` không kế thừa giữa hai môi trường, thêm ở đâu phải thêm cả hai.
+> Push vào `main` hoặc `dev` là Workers Builds tự áp migration và deploy Worker tương ứng. Bản chính thức không bật địa chỉ `workers.dev`.
 
 ## Lệnh thường dùng
 
